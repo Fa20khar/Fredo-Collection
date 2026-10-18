@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export const Hero: React.FC = () => {
   return (
@@ -23,8 +23,7 @@ export const Hero: React.FC = () => {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36 flex flex-col justify-center min-h-[580px] lg:min-h-[640px]">
         <div className="max-w-2xl space-y-6">
           {/* Supporting label */}
-          <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#C6A36A] uppercase">
-            {/* <Sparkles className="w-3.5 h-3.5" /> */}
+          <div className="inline-flex items-center text-xs font-semibold tracking-widest text-[#C6A36A] uppercase">
             <span>YOUR STYLE. YOUR STORY.</span>
           </div>
 
