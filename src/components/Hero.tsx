@@ -24,7 +24,7 @@ export const Hero: React.FC = () => {
         <div className="max-w-2xl space-y-6">
           {/* Supporting label */}
           <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#C6A36A] uppercase">
-            <Sparkles className="w-3.5 h-3.5" />
+            {/* <Sparkles className="w-3.5 h-3.5" /> */}
             <span>YOUR STYLE. YOUR STORY.</span>
           </div>
 
