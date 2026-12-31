@@ -1,28 +1,33 @@
-# Design System & Visual Guidelines — Fredo's Collection
+# Design System & Visual Guidelines — VELMORA
 
 ## 1. Design Aesthetics & Visual Identity
-Fredo's Collection adheres to a **luxury Pakistani fashion editorial aesthetic**. It evokes elegance, heritage craftsmanship, and trustworthy modern retail without generic AI cliches or flashy discount marketplace clutter.
+**VELMORA** (`WEAR YOUR ELEGANCE.`) follows a refined editorial fashion aesthetic tailored for modern Pakistani menswear and womenswear. Layouts emphasize generous whitespace, strong typographic hierarchy, crisp product photography, minimal shadows, and restrained motion (respecting `prefers-reduced-motion`).
 
-## 2. Color Palette
-| Token | Hex | Role | Usage |
+## 2. Official Color Palette (`src/index.css`)
+| CSS Token | Hex | Role | Usage |
 |---|---|---|---|
-| **Primary Background** | `#FFFFFF` | 60% Canvas | Clean editorial backdrops, card bodies |
-| **Secondary Background** | `#F8F6F2` | Warm Neutral | Section breaks, subtle card fills, drawer backdrops |
-| **Primary Text** | `#171717` | High Contrast | Headings, essential titles, primary labels |
-| **Secondary Text** | `#737373` | Muted Neutral | Descriptions, subtitles, metadata |
-| **Primary Accent** | `#173D32` | Deep Emerald Green | Brand primary, CTAs, prices, active links |
-| **Secondary Accent** | `#C6A36A` | Champagne Gold | Brand accents, badges, luxury highlights |
-| **Borders** | `#E8E4DD` | Hairline Neutral | Subtle dividers, card borders |
-| **Sale Accent** | `#B42318` | Crimson | Sale badges, discounted pricing alerts |
-| **WhatsApp Accent** | `#25D366` | Official Brand Green | Direct chat actions, floating support button |
+| `--color-emerald-primary` | `#064E3B` | Primary Brand | Primary CTAs, active accents, focus rings, scrollbar hover |
+| `--color-emerald-deep` | `#022C22` | Deep Emerald | Dark hero/editorial bands, headers, high-contrast surfaces |
+| `--color-gold-champagne` | `#D4AF37` | Champagne Gold | Logo on dark backgrounds, fine highlights, luxury accents |
+| `--color-gold-soft` | `#C5A45A` | Soft Gold | Scrollbar thumb, subtle borders, secondary accents |
+| `--color-gold-light` | `#E8D59E` | Light Gold | Delicate accents on deep emerald surfaces |
+| `--color-luxury-black` | `#0B0B0B` | Primary Text | Body copy, headings, high-contrast ink |
+| `--color-off-white` | `#F8F7F2` | Secondary Surface | Warm editorial bands, drawer/scrollbar track, soft cards |
+| `--color-pure-white` | `#FFFFFF` | Primary Canvas | Main page background, product cards, printable invoices |
+| `--color-muted-gray` | `#777777` | Secondary Text | Supporting descriptions, metadata, captions |
+| `--color-border-hairline` | `#E6E3DA` | Hairline Borders | Dividers, form inputs, subtle card outlines |
+| `--color-sale-crimson` | `#9B1C1C` | Sale Accent | Discount pricing and sale labels |
 
-## 3. Typography
-- **Headings & Display**: `Playfair Display` (Serif). Conveys sophistication, bespoke tailoring, and heritage Pakistani bridal/formal aesthetic.
-- **Body & Prose**: `Plus Jakarta Sans` / `Inter` (Sans-Serif). Clean, highly legible, modern geometric proportions.
-- **Numbers & Metrics**: `font-mono tabular-nums`. Ensures numerical tabular alignment across all prices and quantities.
+## 3. Logo & Typography
+- **Logo (`BrandLogo.tsx`)**: Custom `V` monogram paired with an uppercase serif **VELMORA** wordmark — rendered in champagne gold (`#D4AF37`) on deep emerald/dark surfaces and deep emerald (`#022C22` / `#064E3B`) on light backgrounds. Campaign logo asset: `/images/velmora_logo.jpg`.
+- **Headings (`--font-serif`)**: `Playfair Display`, fallback `Cormorant Garamond`, Georgia, serif.
+- **Display (`--font-display`)**: `Cormorant Garamond`, fallback `Playfair Display`, Georgia, serif.
+- **Body (`--font-sans`)**: `Manrope`, system-ui, -apple-system, sans-serif.
+- **Numeric Values**: Tabular numerals (`tabular-nums`) for aligned PKR pricing (`Rs. X,XXX`), cart totals, and invoice columns.
 
-## 4. Universal Anti-Slop Discipline
-1. **Zero-Pill Metadata**: Metadata labels (e.g. `Embroidered Suits · Ladies`) are rendered as clean, unboxed text with subtle typographic separators (`·`), never generic rounded pill enclosures.
-2. **Top Bar Contract**: Strictly adheres to 3 balanced zones (Zone 1: Wordmark `Fredo's Collection`, Zone 2: Single-line nav links, Zone 3: Search, Wishlist, Cart actions).
-3. **Contrast Scrims**: Hero banner features a measured multi-stop linear gradient (`from-[#173D32]/95 via-[#173D32]/75 to-transparent`) ensuring minimum 4.5:1 contrast ratio over background imagery.
-4. **Authentic Imagery**: High-fidelity photography specifically depicting Pakistani ethnic garments (embroidered Dhanak, luxury velvet shawls, Kurta Shalwar, tailored waistcoats).
+## 4. Layout & Print Rules
+- **3-Zone Sticky Header (`Navbar.tsx`)**: Brand wordmark, clean navigation links, and search/wishlist/bag controls with responsive mobile menu.
+- **Editorial Restraint**: Avoid cluttered rounded pills for metadata, heavy gradients, or excessive drop shadows.
+- **Contrast & Accessibility**: Ensure readable contrast over photography scrims, preserve accessible `:focus-visible` outlines (`2px solid #064E3B`), and honor `prefers-reduced-motion`.
+- **Clean Invoice Printing**: `@media print` hides `<header>`, `<footer>`, and `.no-print` elements so `/order-confirmation/:orderNumber` prints cleanly on white backgrounds.
+- **Authentic Media**: Uses real ladies' and gents' product photography stored under `/public/images/`, backed by `SafeImage.tsx` fallbacks.

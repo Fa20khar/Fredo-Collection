@@ -1,11 +1,23 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, MessageSquare, X, ShieldCheck, Send, CheckCircle2, Ruler, Gift } from 'lucide-react';
-import { storeConfig } from '../data/config';
+import {
+  Phone,
+  Mail,
+  MapPin,
+  MessageCircle,
+  X,
+  Ruler,
+  Send,
+  Check,
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { SizeGuideModal } from './SizeGuideModal';
+import { BrandLogo } from './BrandLogo';
+import { formatPKR } from '../utils/currency';
 
 export const Footer: React.FC = () => {
-  const [activeModal, setActiveModal] = useState<'faq' | 'shipping' | 'returns' | null>(null);
+  const { config } = useStore();
+  const [activeModal, setActiveModal] = useState<'shipping' | 'returns' | null>(null);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [footerEmail, setFooterEmail] = useState('');
   const [footerSubscribed, setFooterSubscribed] = useState(false);
@@ -14,52 +26,56 @@ export const Footer: React.FC = () => {
     e.preventDefault();
     if (!footerEmail || !footerEmail.includes('@')) return;
     try {
-      localStorage.setItem('fredos_newsletter_email', footerEmail.trim().toLowerCase());
+      localStorage.setItem('velmora_newsletter_email', footerEmail.trim().toLowerCase());
     } catch {
       // ignore
     }
     setFooterSubscribed(true);
   };
 
+  const hasSocials =
+    config.socialLinks.instagram ||
+    config.socialLinks.facebook ||
+    config.socialLinks.tiktok;
+
   return (
-    <footer className="bg-[#171717] text-[#F8F6F2] pt-14 pb-12 border-t border-neutral-800">
+    <footer className="bg-[#022C22] text-[#F8F7F2] pt-16 pb-10 border-t border-[#D4AF37]/25">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top Footer Banner: Newsletter & VIP Discount */}
-        <div className="mb-12 pb-10 border-b border-neutral-800 flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="max-w-xl text-center lg:text-left">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6A36A] uppercase tracking-wider mb-1">
-              <Gift className="w-3.5 h-3.5" />
-              <span>Fredo's VIP Welcome Privilege</span>
-            </div>
-            <h4 className="font-serif text-xl sm:text-2xl font-medium text-white">
-              Get 10% Off Your Next WhatsApp Order
+        {/* Top Row: Quick Subscribe */}
+        <div className="mb-12 pb-10 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-xl">
+            <p className="text-[11px] font-semibold text-[#D4AF37] uppercase tracking-[0.2em] mb-1">
+              VELMORA Privileges
+            </p>
+            <h4 className="font-serif text-xl sm:text-2xl font-normal text-white">
+              Enjoy 10% Off With Code VELMORA10
             </h4>
-            <p className="text-xs sm:text-sm text-neutral-400 mt-1">
-              Join our newsletter for early access to lawn catalogs, festive drops, and use promo code <strong className="text-[#C6A36A] font-mono">FREDO10</strong>.
+            <p className="text-xs sm:text-sm text-white/65 mt-1">
+              Subscribe for seasonal drops across men&apos;s and women&apos;s wear in Pakistan.
             </p>
           </div>
 
           <div className="w-full lg:w-auto shrink-0">
             {footerSubscribed ? (
-              <div className="px-5 py-3 rounded-lg bg-emerald-950/60 border border-emerald-600/40 text-emerald-300 text-xs flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Subscribed! Use code <strong className="font-mono text-white">FREDO10</strong> on WhatsApp checkout.</span>
+              <div className="inline-flex items-center gap-2 px-5 py-3 border border-[#D4AF37]/40 bg-black/20 text-[#D4AF37] text-xs">
+                <Check className="w-4 h-4" />
+                <span>Subscribed — apply code VELMORA10 at checkout.</span>
               </div>
             ) : (
-              <form onSubmit={handleFooterSubscribe} className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto lg:mx-0">
+              <form onSubmit={handleFooterSubscribe} className="flex flex-col sm:flex-row gap-2 max-w-md">
                 <input
                   type="email"
                   value={footerEmail}
                   onChange={(e) => setFooterEmail(e.target.value)}
-                  placeholder="Enter your email address..."
-                  className="px-4 py-2.5 rounded-lg bg-neutral-800 text-white placeholder:text-neutral-500 border border-neutral-700 text-xs focus:outline-hidden focus:border-[#C6A36A] w-full sm:w-64"
+                  placeholder="Enter your email address"
+                  className="px-4 py-2.5 bg-white/8 text-white placeholder:text-white/45 border border-white/20 text-xs focus:outline-none focus:border-[#D4AF37] w-full sm:w-64"
                   required
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-[#C6A36A] hover:bg-[#d6b782] text-neutral-900 font-bold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer shadow-xs"
+                  className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#C5A45A] text-[#022C22] font-semibold text-xs tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
                 >
-                  <span>Subscribe</span>
+                  <span>Join</span>
                   <Send className="w-3.5 h-3.5" />
                 </button>
               </form>
@@ -67,100 +83,128 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8 pb-12 border-b border-neutral-800">
-          {/* Column 1: Brand */}
+        {/* Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8 pb-12 border-b border-white/10">
+          {/* Brand */}
           <div className="space-y-4">
-            <h3 className="font-serif text-2xl font-semibold tracking-tight text-white">
-              Fredo's Collection
-            </h3>
-            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              Curating affordable luxury in Pakistani ethnic fashion. Distinctive unstitched suits, festive embroidery, and contemporary gents' attire designed for enduring style.
+            <BrandLogo variant="footer" size="md" showTagline />
+            <p className="text-xs sm:text-sm text-white/65 leading-relaxed">
+              Modern, elegant, premium everyday fashion for men and women across Pakistan.
             </p>
-            <div className="pt-2 flex items-center gap-3">
+            <div className="pt-1 flex items-center gap-3">
               <a
-                href="https://wa.me/923051367640"
+                href={`https://wa.me/${config.whatsappNumber.replace(/\D/g, '')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#25D366] text-white flex items-center justify-center transition-colors"
+                className="w-9 h-9 border border-white/20 hover:border-[#D4AF37] hover:text-[#D4AF37] text-white flex items-center justify-center transition-colors"
                 aria-label="WhatsApp"
                 title="WhatsApp"
               >
-                <MessageSquare className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4" />
               </a>
               <a
-                href="mailto:umeryjutt345@gmail.com"
-                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#C6A36A] text-white flex items-center justify-center transition-colors"
+                href={`mailto:${config.email}`}
+                className="w-9 h-9 border border-white/20 hover:border-[#D4AF37] hover:text-[#D4AF37] text-white flex items-center justify-center transition-colors"
                 aria-label="Email"
                 title="Email"
               >
                 <Mail className="w-4 h-4" />
               </a>
             </div>
+            {hasSocials && (
+              <div className="flex flex-wrap gap-3 text-xs text-white/65">
+                {config.socialLinks.instagram && (
+                  <a
+                    href={config.socialLinks.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#D4AF37]"
+                  >
+                    Instagram
+                  </a>
+                )}
+                {config.socialLinks.facebook && (
+                  <a
+                    href={config.socialLinks.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#D4AF37]"
+                  >
+                    Facebook
+                  </a>
+                )}
+                {config.socialLinks.tiktok && (
+                  <a
+                    href={config.socialLinks.tiktok}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#D4AF37]"
+                  >
+                    TikTok
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Column 2: Shop */}
+          {/* Collections */}
           <div className="space-y-3">
-            <h4 className="text-xs font-semibold tracking-widest uppercase text-[#C6A36A]">
-              Shop Collections
+            <h4 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#D4AF37]">
+              Collections
             </h4>
-            <ul className="space-y-2 text-xs sm:text-sm text-neutral-400">
+            <ul className="space-y-2.5 text-xs sm:text-sm text-white/70">
               <li>
-                <Link to="/shop?gender=ladies" className="hover:text-white transition-colors">
-                  Ladies Collection
+                <Link to="/shop?gender=gents" className="hover:text-white transition-colors">
+                  Men&apos;s Collection
                 </Link>
               </li>
               <li>
-                <Link to="/shop?gender=gents" className="hover:text-white transition-colors">
-                  Gents Collection
+                <Link to="/shop?gender=ladies" className="hover:text-white transition-colors">
+                  Women&apos;s Collection
                 </Link>
               </li>
               <li>
                 <Link to="/shop?filter=new" className="hover:text-white transition-colors">
-                  New Season Arrivals
+                  New Arrivals
                 </Link>
               </li>
               <li>
-                <Link to="/shop?filter=sale" className="text-red-400 hover:text-red-300 transition-colors">
-                  Special Sale Offers
+                <Link to="/shop?filter=bestsellers" className="hover:text-white transition-colors">
+                  Best Sellers
                 </Link>
               </li>
               <li>
-                <Link to="/shop?category=unstitched-suits" className="hover:text-white transition-colors">
-                  Unstitched Fabrics
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=shawls-and-dupattas" className="hover:text-white transition-colors">
-                  Velvet & Pashmina Shawls
+                <Link to="/shop?filter=sale" className="text-[#D4AF37] hover:text-white transition-colors">
+                  Sale
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Customer Care */}
+          {/* Client Care */}
           <div className="space-y-3">
-            <h4 className="text-xs font-semibold tracking-widest uppercase text-[#C6A36A]">
-              Customer Care
+            <h4 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#D4AF37]">
+              Client Care
             </h4>
-            <ul className="space-y-2 text-xs sm:text-sm text-neutral-400">
+            <ul className="space-y-2.5 text-xs sm:text-sm text-white/70">
+              <li>
+                <Link to="/about" className="hover:text-white transition-colors">
+                  About {config.brandName}
+                </Link>
+              </li>
               <li>
                 <Link to="/support" className="hover:text-white transition-colors">
-                  Customer Support & FAQs
+                  Support &amp; FAQs
                 </Link>
               </li>
               <li>
                 <Link to="/contact" className="hover:text-white transition-colors">
-                  Contact & Inquiries
+                  Contact Us
                 </Link>
               </li>
               <li>
                 <Link to="/cart" className="hover:text-white transition-colors">
-                  Shopping Cart
-                </Link>
-              </li>
-              <li>
-                <Link to="/wishlist" className="hover:text-white transition-colors">
-                  Saved Wishlist
+                  Shopping Bag &amp; Checkout
                 </Link>
               </li>
               <li>
@@ -169,139 +213,157 @@ export const Footer: React.FC = () => {
                   onClick={() => setIsSizeGuideOpen(true)}
                   className="hover:text-white transition-colors text-left cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <Ruler className="w-3.5 h-3.5 text-[#C6A36A]" />
-                  <span>Size & Measurement Guides</span>
+                  <Ruler className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span>Size Guide</span>
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => setActiveModal('shipping')}
                   className="hover:text-white transition-colors text-left cursor-pointer"
                 >
-                  Shipping & Delivery Info
+                  Delivery Information
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={() => setActiveModal('returns')}
                   className="hover:text-white transition-colors text-left cursor-pointer"
                 >
-                  Exchange & Return Policy
+                  Returns &amp; Exchange
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Column 4: Contact */}
+          {/* Contact */}
           <div className="space-y-3">
-            <h4 className="text-xs font-semibold tracking-widest uppercase text-[#C6A36A]">
+            <h4 className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#D4AF37]">
               Direct Contact
             </h4>
-            <div className="space-y-2.5 text-xs sm:text-sm text-neutral-400">
+            <div className="space-y-3 text-xs sm:text-sm text-white/70">
               <div className="flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-[#C6A36A] shrink-0 mt-0.5" />
-                <div>
+                <Phone className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                <div className="tabular-nums">
                   <a
-                    href={`tel:${storeConfig.phoneDisplay}`}
+                    href={`tel:${config.phoneDisplay}`}
                     className="hover:text-white transition-colors block text-white font-medium"
                   >
-                    {storeConfig.phoneDisplay}
+                    {config.phoneDisplay}
                   </a>
-                  <span className="text-[11px] text-neutral-500">Call or WhatsApp 10 AM – 10 PM</span>
+                  {config.secondaryPhoneDisplay && (
+                    <a
+                      href={`tel:${config.secondaryPhoneDisplay}`}
+                      className="hover:text-white transition-colors block text-white font-medium mt-0.5"
+                    >
+                      {config.secondaryPhoneDisplay}
+                    </a>
+                  )}
+                  <span className="text-[11px] text-white/50 block mt-0.5">
+                    Call or WhatsApp · Pakistan
+                  </span>
                 </div>
               </div>
 
               <div className="flex items-start gap-2.5">
-                <Mail className="w-4 h-4 text-[#C6A36A] shrink-0 mt-0.5" />
+                <Mail className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
                 <a
-                  href={`mailto:${storeConfig.email}`}
+                  href={`mailto:${config.email}`}
                   className="hover:text-white transition-colors break-all"
                 >
-                  {storeConfig.email}
+                  {config.email}
                 </a>
               </div>
 
               <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#C6A36A] shrink-0 mt-0.5" />
-                <span>{storeConfig.addressSummary}</span>
+                <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                <span>{config.addressSummary}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom copyright */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+        {/* Bottom Legal Row */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50">
           <div>
-            © {new Date().getFullYear()} Fredo's Collection. All rights reserved.
+            © {new Date().getFullYear()} {config.brandName}. All rights reserved.
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-neutral-600">PKR Currency</span>
+          <div className="flex items-center gap-3 flex-wrap justify-center">
+            <span>{config.country}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-neutral-600">Authentic Pakistani Fashion</span>
+            <span>{config.currencyCode}</span>
+            <span aria-hidden="true">·</span>
+            <Link to="/admin" className="hover:text-[#D4AF37] transition-colors">
+              Store Admin
+            </Link>
           </div>
         </div>
       </div>
 
-      {/* Policy Modals */}
+      {/* Policy Modal */}
       {activeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setActiveModal(null)}
           />
-          <div className="relative w-full max-w-xl bg-white text-neutral-900 rounded-xl shadow-2xl p-6 sm:p-8 z-10 border border-[#E8E4DD] max-h-[80vh] overflow-y-auto">
+          <div className="relative w-full max-w-xl bg-white text-[#0B0B0B] p-6 sm:p-8 z-10 border border-[#E6E3DA] max-h-[80vh] overflow-y-auto">
             <button
+              type="button"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 p-1.5 text-neutral-500 hover:text-neutral-900"
+              className="absolute top-4 right-4 p-1.5 text-[#777777] hover:text-[#0B0B0B] cursor-pointer"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {activeModal === 'faq' && (
-              <div className="space-y-4">
-                <h3 className="font-serif text-xl font-semibold text-[#173D32]">
-                  Frequently Asked Questions
-                </h3>
-                <div className="space-y-3 text-xs sm:text-sm text-neutral-700">
-                  <div>
-                    <h5 className="font-semibold text-neutral-900">How do I place an order?</h5>
-                    <p className="text-neutral-600 mt-0.5">Add your desired outfits to your bag, click "Proceed to WhatsApp Order", provide your delivery address, and tap send in WhatsApp. Our team will promptly confirm stock and prepare dispatch.</p>
-                  </div>
-                  <div>
-                    <h5 className="font-semibold text-neutral-900">What payment methods are supported?</h5>
-                    <p className="text-neutral-600 mt-0.5">We offer Cash on Delivery (COD) across Pakistan as well as direct bank transfer / EasyPaisa / JazzCash upon WhatsApp confirmation.</p>
-                  </div>
-                  <div>
-                    <h5 className="font-semibold text-neutral-900">Are these fabrics original?</h5>
-                    <p className="text-neutral-600 mt-0.5">Yes, all suits are crafted using genuine premium fabrics including pure Dhanak, combed lawn, micro-velvet, and heavy handloom Khaddar.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {activeModal === 'shipping' && (
               <div className="space-y-4">
-                <h3 className="font-serif text-xl font-semibold text-[#173D32]">
-                  Shipping Information
+                <h3 className="font-serif text-2xl text-[#064E3B]">
+                  Nationwide Delivery Information
                 </h3>
-                <div className="space-y-2 text-xs sm:text-sm text-neutral-700 leading-relaxed">
-                  <p>• <strong>Delivery Time:</strong> Orders are dispatched via trusted courier services (TCS, Leopards, Trax) within 24-48 hours. Estimated delivery is 3–5 working days nationwide.</p>
-                  <p>• <strong>Delivery Charges:</strong> Standard flat rate of Rs. 250 across Pakistan. Orders over Rs. 6,000 qualify for <strong>FREE Delivery</strong>.</p>
-                  <p>• <strong>Order Tracking:</strong> A courier tracking number will be shared with you on WhatsApp once the parcel is handed over.</p>
+                <div className="space-y-2.5 text-sm text-[#777777] leading-relaxed">
+                  <p>
+                    <strong className="text-[#0B0B0B]">Delivery Method:</strong>{' '}
+                    {config.deliveryMethod}.
+                  </p>
+                  <p>
+                    <strong className="text-[#0B0B0B]">Estimated Time:</strong>{' '}
+                    {config.deliveryEstimatedDays}.
+                  </p>
+                  <p>
+                    <strong className="text-[#0B0B0B]">Standard Charges:</strong>{' '}
+                    {formatPKR(config.estimatedDeliveryFee)} nationwide. Free delivery on
+                    orders of {formatPKR(config.freeDeliveryThreshold)} or above.
+                  </p>
+                  <p>
+                    Tracking numbers are dispatched manually via WhatsApp or phone once
+                    your parcel is booked with our courier partner.
+                  </p>
                 </div>
               </div>
             )}
 
             {activeModal === 'returns' && (
               <div className="space-y-4">
-                <h3 className="font-serif text-xl font-semibold text-[#173D32]">
-                  Exchange & Return Policy
+                <h3 className="font-serif text-2xl text-[#064E3B]">
+                  Exchange &amp; Return Policy
                 </h3>
-                <div className="space-y-2 text-xs sm:text-sm text-neutral-700 leading-relaxed">
-                  <p>• We offer a <strong>7-Day Exchange Window</strong> if the delivered item has any defect, wrong size delivered, or transit damage.</p>
-                  <p>• Items must be unwashed, unworn, and have all original tags and packing intact.</p>
-                  <p>• For any return or exchange queries, simply reach out to us at 03051367640 with your order photo.</p>
+                <div className="space-y-2.5 text-sm text-[#777777] leading-relaxed">
+                  <p>
+                    We offer a 7-day exchange window for unworn, unwashed items with
+                    original tags and packaging intact in case of sizing issues or
+                    transit defects.
+                  </p>
+                  <p>
+                    To request an exchange, message or call us at{' '}
+                    <span className="text-[#0B0B0B] font-medium tabular-nums">
+                      {config.allPhonesDisplay}
+                    </span>{' '}
+                    with your order number.
+                  </p>
                 </div>
               </div>
             )}
@@ -309,7 +371,6 @@ export const Footer: React.FC = () => {
         </div>
       )}
 
-      {/* Direct Global Size Guide Modal */}
       <SizeGuideModal
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}

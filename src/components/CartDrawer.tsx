@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Trash2, ShoppingBag, ArrowRight, MessageSquare, Truck } from 'lucide-react';
+import { X, Trash2, ShoppingBag, ArrowRight, MessageCircle, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatPKR } from '../utils/currency';
+import { getColorHex, isLightColor } from '../utils/colors';
 import { WhatsAppOrderModal } from './WhatsAppOrderModal';
 
 export const CartDrawer: React.FC = () => {
@@ -17,6 +18,7 @@ export const CartDrawer: React.FC = () => {
     deliveryFee,
     totalPrice,
     freeShippingRemaining,
+    getMaxStockForItem,
   } = useCart();
 
   const [orderModalOpen, setOrderModalOpen] = useState(false);
@@ -26,193 +28,234 @@ export const CartDrawer: React.FC = () => {
   return (
     <>
       <div className="fixed inset-0 z-50 overflow-hidden">
-        {/* Backdrop */}
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-black/55 backdrop-blur-xs"
           onClick={closeDrawer}
         />
 
-        {/* Slide-over panel */}
-        <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between border-l border-[#E8E4DD] animate-in slide-in-from-right duration-300">
-            {/* Drawer Header */}
-            <div className="p-5 border-b border-[#E8E4DD] flex items-center justify-between">
+        <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
+          <div className="w-screen max-w-md bg-white flex flex-col justify-between border-l border-[#E6E3DA]">
+            {/* Header */}
+            <div className="p-5 border-b border-[#E6E3DA] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="w-5 h-5 text-[#173D32]" />
-                <h3 className="font-serif text-lg font-semibold text-neutral-900">
+                <ShoppingBag className="w-4.5 h-4.5 text-[#064E3B]" />
+                <h3 className="font-serif text-lg text-[#0B0B0B]">
                   Shopping Bag ({totalItemsCount})
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={closeDrawer}
-                className="p-1.5 rounded-full hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 transition-colors"
-                aria-label="Close cart drawer"
+                className="p-2 text-[#6B7280] hover:text-[#0B0B0B] cursor-pointer"
+                aria-label="Close bag"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Free shipping progress strip */}
-            <div className="bg-[#F8F6F2] px-5 py-3 border-b border-[#E8E4DD]">
-              <div className="flex items-center gap-2 text-xs font-medium text-neutral-700">
-                <Truck className="w-4 h-4 text-[#C6A36A] shrink-0" />
-                {freeShippingRemaining === 0 ? (
-                  <span className="text-emerald-700 font-semibold">
-                    Congratulations! You qualify for Free Nationwide Delivery! 🎉
-                  </span>
-                ) : (
-                  <span>
-                    Add <strong className="text-neutral-900 font-mono tabular-nums">{formatPKR(freeShippingRemaining)}</strong> more for <strong className="text-[#173D32]">Free Delivery</strong>
-                  </span>
-                )}
+            {/* Free Delivery Progress */}
+            {deliveryFee !== null && (
+              <div className="bg-[#F8F7F2] px-5 py-3 border-b border-[#E6E3DA]">
+                <div className="flex items-center gap-2 text-xs text-[#0B0B0B]">
+                  <Truck className="w-4 h-4 text-[#C5A45A] shrink-0" />
+                  {freeShippingRemaining === 0 && subtotal > 0 ? (
+                    <span className="text-[#064E3B] font-medium">
+                      You qualify for complimentary nationwide delivery.
+                    </span>
+                  ) : (
+                    <span>
+                      Add{' '}
+                      <strong className="font-semibold tabular-nums">
+                        {formatPKR(freeShippingRemaining)}
+                      </strong>{' '}
+                      more for{' '}
+                      <strong className="text-[#064E3B]">Free Delivery</strong>
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Cart Items List */}
-            <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#E8E4DD]">
+            {/* Items */}
+            <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#E6E3DA]">
               {cart.length === 0 ? (
                 <div className="py-20 text-center space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-[#F8F6F2] flex items-center justify-center mx-auto text-neutral-400">
-                    <ShoppingBag className="w-8 h-8" />
+                  <div className="w-14 h-14 bg-[#F8F7F2] flex items-center justify-center mx-auto text-[#6B7280]">
+                    <ShoppingBag className="w-7 h-7 stroke-[1.4]" />
                   </div>
                   <div>
-                    <h4 className="font-serif text-lg font-semibold text-neutral-800">
+                    <h4 className="font-serif text-xl text-[#0B0B0B]">
                       Your bag is empty
                     </h4>
-                    <p className="text-xs text-neutral-500 mt-1 max-w-xs mx-auto">
-                      Explore our handcrafted ladies' and gents' collections to find your perfect style.
+                    <p className="text-xs text-[#6B7280] mt-1 max-w-xs mx-auto">
+                      Explore our men&apos;s and women&apos;s collections crafted for everyday elegance.
                     </p>
                   </div>
-                  <button
+                  <Link
+                    to="/shop"
                     onClick={closeDrawer}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#173D32] hover:bg-[#122e25] text-white rounded-lg text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-medium tracking-[0.16em] uppercase transition-colors"
                   >
-                    <span>Start Shopping</span>
+                    <span>Continue Shopping</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </Link>
                 </div>
               ) : (
-                cart.map((item) => (
-                  <div key={item.cartItemId} className="py-4 first:pt-0 last:pb-0 flex gap-4">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      referrerPolicy="no-referrer"
-                      className="w-18 h-22 object-cover rounded-md bg-[#F8F6F2] shrink-0"
-                    />
-                    <div className="flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm font-semibold text-neutral-900 truncate">
-                            {item.name}
-                          </h4>
-                          <button
-                            onClick={() => removeFromCart(item.cartItemId)}
-                            className="text-neutral-400 hover:text-red-600 p-1 transition-colors"
-                            aria-label={`Remove ${item.name} from bag`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <div className="text-xs text-neutral-500 mt-0.5">
-                          Size: <span className="font-medium text-neutral-800">{item.size}</span>
-                          {item.color && (
-                            <> · Color: <span className="font-medium text-neutral-800">{item.color}</span></>
-                          )}
-                        </div>
-                      </div>
+                cart.map((item) => {
+                  const maxStock = getMaxStockForItem(item.productId);
+                  const swatchHex = item.color ? getColorHex(item.color) : '';
+                  const lightSwatch = swatchHex ? isLightColor(swatchHex) : false;
 
-                      <div className="flex items-center justify-between mt-3">
-                        <div className="flex items-center border border-[#E8E4DD] rounded-md bg-[#F8F6F2]">
-                          <button
-                            onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
-                            className="px-2 py-0.5 text-xs text-neutral-600 hover:bg-[#E8E4DD] transition-colors"
-                          >
-                            -
-                          </button>
-                          <span className="px-2.5 py-0.5 text-xs font-semibold text-neutral-900 font-mono tabular-nums">
-                            {item.quantity}
+                  return (
+                    <div key={item.cartItemId} className="py-4 first:pt-0 last:pb-0 flex gap-3.5">
+                      <Link
+                        to={`/product/${item.productId}`}
+                        onClick={closeDrawer}
+                        className="shrink-0"
+                      >
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          referrerPolicy="no-referrer"
+                          className="w-18 h-24 object-cover object-top bg-[#F8F7F2]"
+                        />
+                      </Link>
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <Link
+                              to={`/product/${item.productId}`}
+                              onClick={closeDrawer}
+                              className="text-sm font-medium text-[#0B0B0B] hover:text-[#064E3B] line-clamp-2 leading-snug"
+                            >
+                              {item.name}
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(item.cartItemId)}
+                              className="text-[#6B7280] hover:text-[#9B1C1C] p-1 cursor-pointer shrink-0"
+                              aria-label={`Remove ${item.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <div className="text-xs text-[#6B7280] mt-1 flex items-center gap-1.5 flex-wrap">
+                            <span>{item.size}</span>
+                            {item.color && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <span
+                                    className={`w-2.5 h-2.5 rounded-full inline-block ${
+                                      lightSwatch ? 'border border-[#0B0B0B]/25' : ''
+                                    }`}
+                                    style={{ backgroundColor: swatchHex }}
+                                  />
+                                  <span>{item.color}</span>
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#6B7280] mt-0.5 tabular-nums">
+                            {formatPKR(item.price)} each
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between mt-3">
+                          <div className="flex items-center border border-[#E6E3DA] bg-[#F8F7F2]">
+                            <button
+                              type="button"
+                              disabled={item.quantity <= 1}
+                              onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
+                              className="w-8 h-8 text-xs text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                              aria-label="Decrease quantity"
+                            >
+                              −
+                            </button>
+                            <span className="w-7 text-center text-xs font-semibold tabular-nums">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={typeof maxStock === 'number' && item.quantity >= maxStock}
+                              onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
+                              className="w-8 h-8 text-xs text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                              aria-label="Increase quantity"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <span className="text-sm font-semibold text-[#064E3B] tabular-nums">
+                            {formatPKR(item.price * item.quantity)}
                           </span>
-                          <button
-                            onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                            className="px-2 py-0.5 text-xs text-neutral-600 hover:bg-[#E8E4DD] transition-colors"
-                          >
-                            +
-                          </button>
                         </div>
-
-                        <span className="text-sm font-semibold text-[#173D32] font-mono tabular-nums">
-                          {formatPKR(item.price * item.quantity)}
-                        </span>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
-            {/* Drawer Footer & Checkout */}
+            {/* Footer */}
             {cart.length > 0 && (
-              <div className="p-5 border-t border-[#E8E4DD] bg-[#F8F6F2] space-y-4">
-                <div className="space-y-1.5 text-xs text-neutral-600">
+              <div className="p-5 border-t border-[#E6E3DA] bg-[#F8F7F2] space-y-4">
+                <div className="space-y-2 text-xs text-[#6B7280]">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span className="font-mono tabular-nums font-semibold text-neutral-900">
+                    <span className="tabular-nums font-medium text-[#0B0B0B]">
                       {formatPKR(subtotal)}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Est. Delivery</span>
-                    <span className="font-mono tabular-nums font-semibold text-neutral-900">
-                      {deliveryFee === 0 ? 'FREE' : formatPKR(deliveryFee)}
+                  <div className="flex justify-between gap-2">
+                    <span>Delivery</span>
+                    <span className="tabular-nums font-medium text-[#0B0B0B] text-right">
+                      {deliveryFee === null
+                        ? 'Confirmed on WhatsApp'
+                        : deliveryFee === 0
+                          ? 'FREE'
+                          : formatPKR(deliveryFee)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-sm font-bold text-neutral-900 pt-2 border-t border-[#E8E4DD]">
-                    <span>Total Estimated</span>
-                    <span className="text-[#173D32] font-mono tabular-nums">
-                      {formatPKR(totalPrice)}
+                  <div className="flex justify-between text-sm font-semibold text-[#0B0B0B] pt-2 border-t border-[#E6E3DA]">
+                    <span>{totalPrice === null ? 'Subtotal (excl. delivery)' : 'Estimated Total'}</span>
+                    <span className="text-[#064E3B] tabular-nums">
+                      {formatPKR(totalPrice === null ? subtotal : totalPrice)}
                     </span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <button
-                    onClick={() => {
-                      setOrderModalOpen(true);
-                    }}
-                    className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+                    type="button"
+                    onClick={() => setOrderModalOpen(true)}
+                    className="w-full min-h-[46px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <MessageSquare className="w-4 h-4 fill-current" />
-                    <span>Proceed to WhatsApp Order</span>
+                    <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
+                    <span>Order via WhatsApp</span>
                   </button>
 
-                  <div className="flex items-center gap-2">
-                    <Link
-                      to="/cart"
-                      onClick={closeDrawer}
-                      className="flex-1 py-2.5 px-3 bg-white hover:bg-neutral-50 text-neutral-800 border border-[#E8E4DD] rounded-lg text-xs font-semibold text-center transition-colors"
-                    >
-                      View Cart Page
-                    </Link>
-                    <button
-                      onClick={closeDrawer}
-                      className="flex-1 py-2.5 px-3 text-neutral-600 hover:text-neutral-900 text-xs font-medium text-center transition-colors"
-                    >
-                      Continue Shopping
-                    </button>
-                  </div>
+                  <Link
+                    to="/cart"
+                    onClick={closeDrawer}
+                    className="w-full min-h-[42px] px-4 bg-white hover:bg-[#064E3B]/5 text-[#064E3B] border border-[#064E3B] text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>View Bag &amp; Full Checkout</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
 
-                <div className="text-[10px] text-center text-neutral-500">
-                  Delivery charges are estimates and confirmed upon dispatch.
-                </div>
+                <p className="text-[11px] text-center text-[#6B7280]">
+                  {deliveryFee === null
+                    ? 'Delivery charges will be confirmed on WhatsApp.'
+                    : 'Final city-specific delivery charges confirmed before dispatch.'}
+                </p>
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* WhatsApp Checkout Modal */}
       <WhatsAppOrderModal
         isOpen={orderModalOpen}
         onClose={() => setOrderModalOpen(false)}

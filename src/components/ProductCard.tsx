@@ -16,15 +16,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
   const { addToCart } = useCart();
   const inWishlist = isInWishlist(product.id);
 
-  const handleQuickAdd = (e: React.MouseEvent) => {
+  const handleAddToBag = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (onQuickView) {
-      onQuickView(product);
-    } else {
-      const defaultSize = product.availableSizes[0] || 'Standard';
-      addToCart(product, defaultSize);
-    }
+    const defaultSize = product.availableSizes[0] || 'Standard';
+    const defaultColor = product.availableColors[0];
+    addToCart(product, defaultSize, defaultColor, 1);
   };
 
   const handleWishlistToggle = (e: React.MouseEvent) => {
@@ -40,9 +37,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
   };
 
   return (
-    <div className="group relative flex flex-col bg-white rounded-lg border border-[#E8E4DD] hover:border-[#173D32]/30 hover:shadow-md transition-all duration-300 overflow-hidden">
-      {/* Image container */}
-      <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F6F2]">
+    <article className="group relative flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden">
+      {/* Product Image */}
+      <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
         <Link to={`/product/${product.id}`} className="block w-full h-full">
           <img
             src={product.images[0]}
@@ -60,109 +57,106 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
           />
         </Link>
 
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10 pointer-events-none">
+        {/* Minimal Editorial Tags */}
+        <div className="absolute top-3 left-3 flex flex-col gap-1 z-10 pointer-events-none">
           {product.onSale && (
-            <span className="text-[11px] font-semibold tracking-wider uppercase px-2 py-0.5 bg-[#B42318] text-white rounded-xs">
+            <span className="text-[10px] font-semibold tracking-[0.16em] uppercase px-2.5 py-1 bg-[#9B1C1C] text-white">
               Sale
             </span>
           )}
-          {product.isNew && !product.onSale && (
-            <span className="text-[11px] font-semibold tracking-wider uppercase px-2 py-0.5 bg-[#173D32] text-white rounded-xs">
+          {!product.onSale && product.isNew && (
+            <span className="text-[10px] font-semibold tracking-[0.16em] uppercase px-2.5 py-1 bg-[#064E3B] text-white">
               New
             </span>
           )}
         </div>
 
-        {/* Wishlist Button */}
+        {/* Wishlist Toggle */}
         <button
+          type="button"
           onClick={handleWishlistToggle}
           aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-          className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-xs transition-colors z-10 ${
+          className={`absolute top-3 right-3 p-2 transition-colors z-10 cursor-pointer ${
             inWishlist
-              ? 'bg-red-50 text-red-600'
-              : 'bg-white/80 text-neutral-700 hover:text-red-600 hover:bg-white'
+              ? 'bg-white text-[#9B1C1C]'
+              : 'bg-white/85 text-[#0B0B0B] hover:text-[#9B1C1C] hover:bg-white'
           }`}
         >
-          <Heart className={`w-4 h-4 ${inWishlist ? 'fill-current' : ''}`} />
+          <Heart className={`w-4 h-4 stroke-[1.6] ${inWishlist ? 'fill-current' : ''}`} />
         </button>
 
-        {/* Quick action overlay buttons on desktop hover */}
+        {/* Desktop Quick Actions */}
         <div className="absolute inset-x-3 bottom-3 hidden sm:flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+          {onQuickView && (
+            <button
+              type="button"
+              onClick={handleQuickViewClick}
+              className="py-2.5 px-3 bg-white/95 hover:bg-white text-[#0B0B0B] text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              aria-label="Quick view"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#064E3B]" />
+              <span>View</span>
+            </button>
+          )}
           <button
-            onClick={handleQuickViewClick}
-            className="flex-1 py-2 px-3 bg-white/95 hover:bg-white text-neutral-900 rounded-md text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5 text-[#173D32]" />
-            <span>Quick View</span>
-          </button>
-          <button
-            onClick={handleQuickAdd}
-            className="py-2 px-3 bg-[#173D32] hover:bg-[#122e25] text-white rounded-md text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-colors"
-            title="Add to Cart"
+            type="button"
+            onClick={handleAddToBag}
+            className="flex-1 py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Add</span>
+            <span>Add to Bag</span>
           </button>
         </div>
       </div>
 
-      {/* Card Body */}
-      <div className="p-4 flex flex-col flex-1 justify-between gap-2.5">
+      {/* Details */}
+      <div className="p-4 flex flex-col flex-1 justify-between gap-3">
         <div>
-          {/* Unboxed metadata */}
-          <div className="text-[11px] tracking-wider uppercase text-neutral-500 font-medium flex items-center gap-1.5">
-            <span>{product.categoryName}</span>
+          <div className="text-[10px] tracking-[0.16em] uppercase text-[#777777] font-medium flex items-center gap-1.5">
+            <span>{product.gender === 'gents' ? 'Men' : 'Women'}</span>
             <span aria-hidden="true">·</span>
-            <span>{product.gender === 'ladies' ? "Ladies" : "Gents"}</span>
+            <span className="truncate">{product.categoryName}</span>
           </div>
 
-          {/* Product Name */}
           <Link
             to={`/product/${product.id}`}
-            className="mt-1 block font-serif text-base font-semibold text-[#171717] hover:text-[#173D32] transition-colors line-clamp-1"
+            className="mt-1.5 block font-serif text-base font-normal text-[#0B0B0B] hover:text-[#064E3B] transition-colors line-clamp-2 leading-snug"
           >
             {product.name}
           </Link>
-
-          {/* Fabric subtitle */}
-          <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">
-            {product.fabric}
-          </p>
         </div>
 
-        {/* Price & Sizes */}
-        <div className="pt-2 border-t border-[#E8E4DD]/60 flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <span className="text-sm sm:text-base font-semibold text-[#173D32] font-mono tabular-nums">
-              {formatPKR(product.price)}
-            </span>
-            {product.originalPrice && (
-              <span className="text-xs text-neutral-400 line-through font-mono tabular-nums">
-                {formatPKR(product.originalPrice)}
+        <div className="pt-3 border-t border-[#E6E3DA] space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span className="text-sm font-semibold text-[#064E3B] tabular-nums">
+                {formatPKR(product.price)}
               </span>
-            )}
+              {product.originalPrice && product.originalPrice > product.price && (
+                <span className="text-xs text-[#777777] line-through tabular-nums">
+                  {formatPKR(product.originalPrice)}
+                </span>
+              )}
+            </div>
           </div>
 
-          {/* Sizes preview */}
-          <div className="text-[10px] text-neutral-500 font-medium">
-            {product.availableSizes.length > 2
-              ? `${product.availableSizes.length} sizes`
-              : product.availableSizes[0]}
-          </div>
-        </div>
+          {/* Available sizes preview */}
+          <p className="text-[11px] text-[#777777] truncate">
+            {product.availableSizes.slice(0, 3).join(' · ')}
+            {product.availableSizes.length > 3 ? ` +${product.availableSizes.length - 3}` : ''}
+          </p>
 
-        {/* Mobile quick add button */}
-        <div className="sm:hidden pt-1">
+          {/* Mobile Add to Bag */}
           <button
-            onClick={handleQuickAdd}
-            className="w-full py-2 px-3 bg-[#F8F6F2] hover:bg-[#E8E4DD] text-[#173D32] rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            type="button"
+            onClick={handleAddToBag}
+            className="sm:hidden w-full py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Select & Add</span>
+            <span>Add to Bag</span>
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 };

@@ -1,40 +1,58 @@
 import React, { useState } from 'react';
-import { MessageSquare, X } from 'lucide-react';
-import { storeConfig } from '../data/config';
-import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
+import { useLocation } from 'react-router-dom';
+import { MessageCircle, X } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
+import { generateSupportWhatsAppUrl, openWhatsAppSafely } from '../utils/whatsapp';
 
 export const WhatsAppFloatingButton: React.FC = () => {
+  const { config } = useStore();
+  const { showToast } = useToast();
+  const { pathname } = useLocation();
   const [showTooltip, setShowTooltip] = useState(true);
 
-  const handleWhatsAppClick = () => {
-    const url = generateSupportWhatsAppUrl();
-    window.open(url, '_blank', 'noopener,noreferrer');
+  // Lift slightly on mobile product detail pages so it never overlaps the sticky buy bar
+  const onProductPage = pathname.startsWith('/product/');
+
+  const handleClick = () => {
+    const url = generateSupportWhatsAppUrl(
+      `Hello ${config.brandName}! I would like assistance with your collection.`,
+      config.whatsappNumber
+    );
+    const { opened } = openWhatsAppSafely(url);
+    if (!opened) {
+      showToast('Unable to open WhatsApp automatically. Please allow popups or visit Contact.', 'error');
+    }
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
-      {/* Friendly tooltip */}
+    <div
+      className={`fixed right-4 sm:right-6 z-40 flex items-center gap-3 no-print ${
+        onProductPage ? 'bottom-20 lg:bottom-6' : 'bottom-5 sm:bottom-6'
+      }`}
+    >
       {showTooltip && (
-        <div className="hidden sm:flex items-center gap-2 bg-white text-neutral-800 text-xs py-2 px-3.5 rounded-full shadow-lg border border-[#E8E4DD] animate-in fade-in slide-in-from-right duration-300">
-          <span>Need help styling or sizing? Chat with us!</span>
+        <div className="hidden sm:flex items-center gap-2 bg-white text-[#0B0B0B] text-xs py-2 px-3.5 border border-[#E6E3DA] shadow-md">
+          <span>Questions on sizing or delivery?</span>
           <button
+            type="button"
             onClick={() => setShowTooltip(false)}
-            className="text-neutral-400 hover:text-neutral-700 p-0.5"
-            aria-label="Dismiss tooltip"
+            className="text-[#6B7280] hover:text-[#0B0B0B] p-0.5 cursor-pointer"
+            aria-label="Dismiss"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Floating Action Button */}
       <button
-        onClick={handleWhatsAppClick}
-        aria-label={`Chat with Fredo's Collection on WhatsApp at ${storeConfig.phoneDisplay}`}
-        className="w-14 h-14 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-full flex items-center justify-center shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-106 focus:outline-hidden focus:ring-4 focus:ring-[#25D366]/30 cursor-pointer"
+        type="button"
+        onClick={handleClick}
+        aria-label={`Chat with ${config.brandName} on WhatsApp at ${config.allPhonesDisplay}`}
+        className="w-13 h-13 bg-[#064E3B] hover:bg-[#022C22] text-[#D4AF37] border border-[#D4AF37]/50 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer"
         title="Chat on WhatsApp"
       >
-        <MessageSquare className="w-7 h-7 fill-current" />
+        <MessageCircle className="w-6 h-6" />
       </button>
     </div>
   );

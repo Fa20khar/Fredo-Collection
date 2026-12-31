@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight } from 'lucide-react';
-import { products, Product } from '../data/products';
+import { Product } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import { formatPKR } from '../utils/currency';
 
 interface SearchModalProps {
@@ -10,6 +11,7 @@ interface SearchModalProps {
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => {
+  const { products } = useStore();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,36 +33,22 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
       return;
     }
 
-    const filtered = products.filter((p) => {
-      return (
+    const filtered = products.filter(
+      (p) =>
         p.name.toLowerCase().includes(trimmed) ||
         p.categoryName.toLowerCase().includes(trimmed) ||
         p.fabric.toLowerCase().includes(trimmed) ||
         p.description.toLowerCase().includes(trimmed) ||
         p.gender.toLowerCase().includes(trimmed) ||
-        p.collection.toLowerCase().includes(trimmed)
-      );
-    });
+        (p.sku || '').toLowerCase().includes(trimmed)
+    );
 
     setResults(filtered.slice(0, 6));
-  }, [query]);
+  }, [query, products]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      onClose();
-    } else if (e.key === 'Enter' && query.trim()) {
-      navigate(`/shop?search=${encodeURIComponent(query.trim())}`);
-      onClose();
-    }
-  };
-
-  const handleSelectProduct = (product: Product) => {
-    navigate(`/product/${product.id}`);
-    onClose();
-  };
-
-  const handleViewAllResults = () => {
-    if (query.trim()) {
+    if (e.key === 'Escape') onClose();
+    else if (e.key === 'Enter' && query.trim()) {
       navigate(`/shop?search=${encodeURIComponent(query.trim())}`);
       onClose();
     }
@@ -70,54 +58,52 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={onClose} />
 
-      {/* Dialog */}
-      <div className="relative w-full max-w-2xl bg-white shadow-2xl rounded-xl border border-[#E8E4DD] overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
-        <div className="p-4 border-b border-[#E8E4DD] flex items-center gap-3">
-          <Search className="w-5 h-5 text-[#173D32]" />
+      <div className="relative w-full max-w-2xl bg-white border border-[#E6E3DA] overflow-hidden z-10">
+        <div className="p-4 border-b border-[#E6E3DA] flex items-center gap-3">
+          <Search className="w-4.5 h-4.5 text-[#064E3B]" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search by name, fabric, category (e.g. Dhanak, Kurta, Velvet)..."
-            className="w-full text-base focus:outline-hidden text-[#171717] placeholder:text-neutral-400"
+            placeholder="Search by name, SKU, fabric, or category..."
+            className="w-full text-sm focus:outline-none text-[#0B0B0B] placeholder:text-[#777777]"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
-              className="text-neutral-400 hover:text-neutral-600 p-1"
-              aria-label="Clear query"
+              className="text-[#777777] hover:text-[#0B0B0B] p-1 cursor-pointer"
+              aria-label="Clear"
             >
               <X className="w-4 h-4" />
             </button>
           )}
           <button
+            type="button"
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-600 p-1 border-l border-[#E8E4DD] pl-3"
-            aria-label="Close search modal"
+            className="text-[#777777] hover:text-[#0B0B0B] p-1 border-l border-[#E6E3DA] pl-3 text-[11px] tracking-wider uppercase cursor-pointer"
           >
-            <span className="text-xs uppercase tracking-wider font-medium">ESC</span>
+            Esc
           </button>
         </div>
 
-        {/* Search Results Area */}
         <div className="max-h-[60vh] overflow-y-auto p-4">
           {query.trim() === '' ? (
-            <div className="py-8 text-center text-sm text-neutral-500">
-              <p className="font-medium text-[#171717] mb-1">Popular searches</p>
-              <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
-                {['Embroidered Dhanak', 'Men Kurta Shalwar', 'Velvet Shawl', 'Lawn 3-Piece', 'Waistcoat'].map((tag) => (
+            <div className="py-8 text-center text-sm text-[#777777]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B0B0B] mb-3">
+                Popular Searches
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {['Kurta', 'Dhanak', 'Velvet Shawl', 'Wool Shadar', 'Waistcoat'].map((tag) => (
                   <button
                     key={tag}
+                    type="button"
                     onClick={() => setQuery(tag)}
-                    className="text-xs px-3 py-1 bg-[#F8F6F2] hover:bg-[#E8E4DD] text-neutral-700 rounded-md transition-colors"
+                    className="text-xs px-3 py-1.5 bg-[#F8F7F2] hover:bg-[#E6E3DA] text-[#0B0B0B] transition-colors cursor-pointer"
                   >
                     {tag}
                   </button>
@@ -126,69 +112,69 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
             </div>
           ) : results.length > 0 ? (
             <div className="space-y-3">
-              <div className="text-xs text-neutral-500 uppercase tracking-wider px-2 font-medium">
-                Matching Outfits ({results.length})
+              <div className="text-[11px] text-[#777777] uppercase tracking-[0.14em] px-2">
+                Matching Items ({results.length})
               </div>
-              <div className="divide-y divide-[#E8E4DD]">
+              <div className="divide-y divide-[#E6E3DA]">
                 {results.map((product) => (
-                  <div
+                  <button
                     key={product.id}
-                    onClick={() => handleSelectProduct(product)}
-                    className="flex items-center gap-4 py-2.5 px-2 hover:bg-[#F8F6F2] rounded-lg cursor-pointer transition-colors group"
+                    type="button"
+                    onClick={() => {
+                      navigate(`/product/${product.id}`);
+                      onClose();
+                    }}
+                    className="w-full text-left flex items-center gap-4 py-2.5 px-2 hover:bg-[#F8F7F2] cursor-pointer transition-colors"
                   >
                     <img
                       src={product.images[0]}
                       alt={product.name}
                       referrerPolicy="no-referrer"
-                      className="w-14 h-16 object-cover rounded-md bg-neutral-100 shrink-0"
+                      className="w-12 h-16 object-cover bg-[#F8F7F2] shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs text-[#737373] uppercase tracking-wider">
-                        {product.categoryName} · {product.gender === 'ladies' ? "Ladies" : "Gents"}
+                      <div className="text-[10px] text-[#777777] uppercase tracking-[0.14em]">
+                        {product.gender === 'gents' ? 'Men' : 'Women'} · {product.categoryName}
                       </div>
-                      <div className="text-sm font-semibold text-[#171717] truncate group-hover:text-[#173D32] transition-colors">
+                      <div className="text-sm font-medium text-[#0B0B0B] truncate">
                         {product.name}
-                      </div>
-                      <div className="text-xs text-neutral-500 truncate mt-0.5">
-                        {product.fabric}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-semibold text-[#173D32]">
+                      <div className="text-sm font-semibold text-[#064E3B] tabular-nums">
                         {formatPKR(product.price)}
                       </div>
-                      {product.originalPrice && (
-                        <div className="text-xs text-neutral-400 line-through">
-                          {formatPKR(product.originalPrice)}
-                        </div>
-                      )}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
-
               <div className="pt-2 text-center">
                 <button
-                  onClick={handleViewAllResults}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#173D32] hover:text-[#C6A36A] transition-colors py-2"
+                  type="button"
+                  onClick={() => {
+                    navigate(`/shop?search=${encodeURIComponent(query.trim())}`);
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#C5A45A] py-2 cursor-pointer"
                 >
-                  <span>View all results in Shop</span>
+                  <span>View all results</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
           ) : (
-            <div className="py-12 text-center text-neutral-500 text-sm">
-              <p className="font-semibold text-[#171717] text-base mb-1">No products found</p>
-              <p>We couldn't find any clothing matching "{query}". Try checking the spelling or browse our collections.</p>
+            <div className="py-12 text-center text-[#777777] text-sm">
+              <p className="font-serif text-lg text-[#0B0B0B] mb-1">No items found</p>
+              <p>No pieces matched &ldquo;{query}&rdquo;.</p>
               <button
+                type="button"
                 onClick={() => {
                   navigate('/shop');
                   onClose();
                 }}
-                className="mt-4 px-4 py-2 text-xs font-medium bg-[#173D32] text-white rounded-md hover:bg-[#122e25] transition-colors"
+                className="mt-4 px-5 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase bg-[#064E3B] text-white hover:bg-[#022C22] cursor-pointer"
               >
-                Browse Full Shop
+                Browse Collection
               </button>
             </div>
           )}

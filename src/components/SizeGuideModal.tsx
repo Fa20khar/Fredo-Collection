@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Ruler, MessageSquare, Check, Sparkles } from 'lucide-react';
-import { storeConfig } from '../data/config';
+import { useStore } from '../context/StoreContext';
 import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
 
 interface SizeGuideModalProps {
@@ -14,6 +14,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
   onClose,
   defaultGender = 'ladies',
 }) => {
+  const { config } = useStore();
   const [activeTab, setActiveTab] = useState<'ladies' | 'gents' | 'unstitched'>(
     defaultGender === 'gents' ? 'gents' : 'ladies'
   );
@@ -46,19 +47,19 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-[#E8E4DD] overflow-hidden z-10 my-8 max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-[#E6E3DA] overflow-hidden z-10 my-8 max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="bg-[#173D32] text-white p-5 sm:p-6 flex items-center justify-between shrink-0">
+        <div className="bg-[#022C22] text-white p-5 sm:p-6 flex items-center justify-between shrink-0 border-b border-[#D4AF37]/30">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-[#C6A36A] shrink-0 border border-white/10">
+            <div className="w-10 h-10 bg-white/10 flex items-center justify-center text-[#D4AF37] shrink-0 border border-white/10">
               <Ruler className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif text-lg sm:text-xl font-semibold text-white">
-                Clothing Size & Measurement Guide
+              <h3 className="font-serif text-lg sm:text-xl font-normal text-white">
+                Clothing Size &amp; Measurement Guide
               </h3>
-              <p className="text-xs text-white/80">
-                Official Pakistani standard sizing dimensions for Fredo's Collection
+              <p className="text-xs text-white/75">
+                Standard Pakistani sizing dimensions for {config.brandName}
               </p>
             </div>
           </div>
@@ -72,14 +73,14 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
         </div>
 
         {/* Sub-header: Category Tabs & Unit Switcher */}
-        <div className="p-4 sm:px-6 bg-[#F8F6F2] border-b border-[#E8E4DD] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:px-6 bg-[#F8F7F2] border-b border-[#E6E3DA] flex flex-wrap items-center justify-between gap-3 shrink-0">
           {/* Department Tabs */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-[#E8E4DD]">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-[#E6E3DA]">
             <button
               onClick={() => setActiveTab('ladies')}
               className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'ladies'
-                  ? 'bg-[#173D32] text-white shadow-xs'
+                  ? 'bg-[#064E3B] text-white shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -89,7 +90,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
               onClick={() => setActiveTab('gents')}
               className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'gents'
-                  ? 'bg-[#173D32] text-white shadow-xs'
+                  ? 'bg-[#064E3B] text-white shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -99,7 +100,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
               onClick={() => setActiveTab('unstitched')}
               className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'unstitched'
-                  ? 'bg-[#173D32] text-white shadow-xs'
+                  ? 'bg-[#064E3B] text-white shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -110,12 +111,12 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
           {/* Unit Toggle: Inches vs CM */}
           <div className="flex items-center gap-1.5 text-xs text-neutral-600 font-medium">
             <span className="hidden sm:inline">Unit:</span>
-            <div className="flex items-center bg-white p-0.5 rounded-md border border-[#E8E4DD]">
+            <div className="flex items-center bg-white p-0.5 rounded-md border border-[#E6E3DA]">
               <button
                 onClick={() => setUnit('in')}
                 className={`px-2.5 py-1 rounded text-xs font-bold transition-colors cursor-pointer ${
                   unit === 'in'
-                    ? 'bg-[#173D32] text-white'
+                    ? 'bg-[#064E3B] text-white'
                     : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
@@ -125,7 +126,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                 onClick={() => setUnit('cm')}
                 className={`px-2.5 py-1 rounded text-xs font-bold transition-colors cursor-pointer ${
                   unit === 'cm'
-                    ? 'bg-[#173D32] text-white'
+                    ? 'bg-[#064E3B] text-white'
                     : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
@@ -151,9 +152,9 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#E8E4DD] shadow-xs">
-                <table className="min-w-full divide-y divide-[#E8E4DD] text-xs font-mono">
-                  <thead className="bg-[#F8F6F2]">
+              <div className="overflow-x-auto rounded-xl border border-[#E6E3DA] shadow-xs">
+                <table className="min-w-full divide-y divide-[#E6E3DA] text-xs font-mono">
+                  <thead className="bg-[#F8F7F2]">
                     <tr>
                       <th className="px-4 py-3 font-bold text-neutral-900 uppercase font-sans text-left">Size</th>
                       <th className="px-4 py-3 font-bold text-neutral-800 uppercase text-center">Bust / Chest</th>
@@ -164,49 +165,49 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                       <th className="px-4 py-3 font-bold text-neutral-800 uppercase text-center">Shirt Length</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-[#E8E4DD]">
-                    <tr className="hover:bg-[#F8F6F2]/50">
+                  <tbody className="bg-white divide-y divide-[#E6E3DA]">
+                    <tr className="hover:bg-[#F8F7F2]/50">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Small (S)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(38)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(34)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(40)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(14.5)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(21.5)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(21.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(39)}</td>
                     </tr>
-                    <tr className="hover:bg-[#F8F6F2]/50 bg-[#F8F6F2]/30">
+                    <tr className="hover:bg-[#F8F7F2]/50 bg-[#F8F7F2]/30">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Medium (M)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(40)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(36)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(43)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(15)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(22)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(22)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(40)}</td>
                     </tr>
-                    <tr className="hover:bg-[#F8F6F2]/50">
+                    <tr className="hover:bg-[#F8F7F2]/50">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Large (L)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(43)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(40)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(47)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(15.5)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(22.5)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(22.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(41)}</td>
                     </tr>
-                    <tr className="hover:bg-[#F8F6F2]/50 bg-[#F8F6F2]/30">
+                    <tr className="hover:bg-[#F8F7F2]/50 bg-[#F8F7F2]/30">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Extra Large (XL)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(46)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(43)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(50)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(16.5)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(23)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(23)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(42)}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <div className="bg-[#F8F6F2] p-3.5 rounded-lg border border-[#E8E4DD] text-xs text-neutral-600 flex items-start gap-2">
-                <Sparkles className="w-4 h-4 text-[#C6A36A] shrink-0 mt-0.5" />
+              <div className="bg-[#F8F7F2] p-3.5 rounded-lg border border-[#E6E3DA] text-xs text-neutral-600 flex items-start gap-2">
+                <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
                 <span>
                   <strong>Fit Tip:</strong> If your body measurements fall between two sizes, choose the larger size for a relaxed traditional drape or the smaller size for a contemporary fitted silhouette.
                 </span>
@@ -226,9 +227,9 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                 </p>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#E8E4DD] shadow-xs">
-                <table className="min-w-full divide-y divide-[#E8E4DD] text-xs font-mono">
-                  <thead className="bg-[#F8F6F2]">
+              <div className="overflow-x-auto rounded-xl border border-[#E6E3DA] shadow-xs">
+                <table className="min-w-full divide-y divide-[#E6E3DA] text-xs font-mono">
+                  <thead className="bg-[#F8F7F2]">
                     <tr>
                       <th className="px-4 py-3 font-bold text-neutral-900 uppercase font-sans text-left">Size</th>
                       <th className="px-4 py-3 font-bold text-neutral-800 uppercase text-center">Chest</th>
@@ -239,40 +240,40 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                       <th className="px-4 py-3 font-bold text-neutral-800 uppercase text-center">Shalwar Length</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-[#E8E4DD]">
-                    <tr className="hover:bg-[#F8F6F2]/50">
+                  <tbody className="bg-white divide-y divide-[#E6E3DA]">
+                    <tr className="hover:bg-[#F8F7F2]/50">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Small (38)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatRange(38, 39)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(14.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(17.5)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(23.5)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(23.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(40)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(40)}</td>
                     </tr>
-                    <tr className="hover:bg-[#F8F6F2]/50 bg-[#F8F6F2]/30">
+                    <tr className="hover:bg-[#F8F7F2]/50 bg-[#F8F7F2]/30">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Medium (40)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatRange(40, 41)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(15)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(18)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(24.5)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(24.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(42)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(42)}</td>
                     </tr>
-                    <tr className="hover:bg-[#F8F6F2]/50">
+                    <tr className="hover:bg-[#F8F7F2]/50">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">Large (42)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatRange(42, 44)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(15.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(19)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(25.5)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(25.5)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(44)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(43)}</td>
                     </tr>
-                    <tr className="hover:bg-[#F8F6F2]/50 bg-[#F8F6F2]/30">
+                    <tr className="hover:bg-[#F8F7F2]/50 bg-[#F8F7F2]/30">
                       <td className="px-4 py-3 font-semibold text-neutral-900 font-sans">XL (44)</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatRange(45, 47)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(16)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(20)}</td>
-                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#173D32]">{formatVal(26)}</td>
+                      <td className="px-4 py-3 text-center tabular-nums font-semibold text-[#064E3B]">{formatVal(26)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(45)}</td>
                       <td className="px-4 py-3 text-center tabular-nums">{formatVal(44)}</td>
                     </tr>
@@ -280,7 +281,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                 </table>
               </div>
 
-              <div className="bg-[#F8F6F2] p-3.5 rounded-lg border border-[#E8E4DD] text-xs text-neutral-600">
+              <div className="bg-[#F8F7F2] p-3.5 rounded-lg border border-[#E6E3DA] text-xs text-neutral-600">
                 <strong>Waistcoats:</strong> Order the same chest size as your Kurta. Our waistcoats include internal back adjustment buckles for custom waist tapering.
               </div>
             </div>
@@ -299,8 +300,8 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 bg-[#F8F6F2] rounded-xl border border-[#E8E4DD] space-y-2">
-                  <h5 className="font-semibold text-neutral-900 text-xs uppercase tracking-wider text-[#173D32]">
+                <div className="p-4 bg-[#F8F7F2] rounded-xl border border-[#E6E3DA] space-y-2">
+                  <h5 className="font-semibold text-neutral-900 text-xs uppercase tracking-wider text-[#064E3B]">
                     Ladies' 3-Piece Unstitched Cuts
                   </h5>
                   <ul className="text-xs text-neutral-700 space-y-1.5 list-disc list-inside">
@@ -310,8 +311,8 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                   </ul>
                 </div>
 
-                <div className="p-4 bg-[#F8F6F2] rounded-xl border border-[#E8E4DD] space-y-2">
-                  <h5 className="font-semibold text-neutral-900 text-xs uppercase tracking-wider text-[#173D32]">
+                <div className="p-4 bg-[#F8F7F2] rounded-xl border border-[#E6E3DA] space-y-2">
+                  <h5 className="font-semibold text-neutral-900 text-xs uppercase tracking-wider text-[#064E3B]">
                     Men's Unstitched Suit Cuts
                   </h5>
                   <ul className="text-xs text-neutral-700 space-y-1.5 list-disc list-inside">
@@ -325,20 +326,20 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
           )}
 
           {/* How to Measure Yourself */}
-          <div className="pt-4 border-t border-[#E8E4DD]">
+          <div className="pt-4 border-t border-[#E6E3DA]">
             <h4 className="font-serif text-sm font-semibold text-neutral-900 mb-3">
               How to Measure Accurately at Home:
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-neutral-600">
-              <div className="p-3 bg-neutral-50 rounded-lg border border-[#E8E4DD]/80">
+              <div className="p-3 bg-neutral-50 rounded-lg border border-[#E6E3DA]/80">
                 <strong className="text-neutral-900 block mb-0.5">1. Chest / Bust</strong>
                 Measure around the fullest part of your chest, keeping the measuring tape parallel to the floor.
               </div>
-              <div className="p-3 bg-neutral-50 rounded-lg border border-[#E8E4DD]/80">
+              <div className="p-3 bg-neutral-50 rounded-lg border border-[#E6E3DA]/80">
                 <strong className="text-neutral-900 block mb-0.5">2. Waist</strong>
                 Measure around your natural waistline, where your trousers or shalwar comfortably sits.
               </div>
-              <div className="p-3 bg-neutral-50 rounded-lg border border-[#E8E4DD]/80">
+              <div className="p-3 bg-neutral-50 rounded-lg border border-[#E6E3DA]/80">
                 <strong className="text-neutral-900 block mb-0.5">3. Shirt Length</strong>
                 Measure straight down from the highest point of your shoulder to your desired hemline.
               </div>
@@ -347,7 +348,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 sm:px-6 bg-[#F8F6F2] border-t border-[#E8E4DD] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+        <div className="p-4 sm:px-6 bg-[#F8F7F2] border-t border-[#E6E3DA] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-neutral-600 flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 text-emerald-600" />
             <span>Need personalized tailoring advice?</span>
@@ -355,13 +356,16 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
 
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <a
-              href={generateSupportWhatsAppUrl('Salam! I need assistance choosing the right size for an outfit.')}
+              href={generateSupportWhatsAppUrl(
+                `Salam ${config.brandName}! I need assistance choosing the right size for an outfit.`,
+                config.whatsappNumber
+              )}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 sm:flex-none px-4 py-2 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              className="flex-1 sm:flex-none px-4 py-2 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
             >
-              <MessageSquare className="w-3.5 h-3.5 fill-current" />
-              <span>Ask Stylist on WhatsApp</span>
+              <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span>Ask on WhatsApp</span>
             </a>
             <button
               onClick={onClose}

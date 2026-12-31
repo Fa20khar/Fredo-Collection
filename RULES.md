@@ -1,25 +1,31 @@
-# Rules & Constraints — Fredo's Collection
+# Rules & Constraints — VELMORA
 
-## 1. Non-Negotiable Constraints
-1. **Frontend-Only Architecture**:
-   - Absolutely **NO** Node/Express backend APIs, database connections (MongoDB, Postgres, Firebase Firestore, Supabase), or server-side authentication.
-   - All catalogues, products, categories, and settings must be stored in local TypeScript data files (`src/data/`).
-   - State persistence is strictly client-side via browser `localStorage`.
+## 1. Brand & Contact Integrity
+- Always display **VELMORA** (uppercase) and tagline **WEAR YOUR ELEGANCE.** consistently.
+- Official Contacts:
+  - Primary Phone / WhatsApp: `03420617217` (`wa.me/923420617217`)
+  - Secondary Phone / WhatsApp: `03230876011` (`wa.me/923230876011`)
+  - Email: `realfakharzaman9@gmail.com`
+- Always format prices in Pakistani Rupees (`Rs. X,XXX` / `PKR`) using `formatPKR`.
+- Keep English as the default language while preserving the Urdu (`RTL`) language toggle.
 
-2. **No Mock Payments / False Checkout Confirmation**:
-   - Do **NOT** integrate Stripe, PayPal, or pretend an online payment was completed.
-   - All orders are confirmed via the official WhatsApp ordering flow using `https://wa.me/923051367640?text=ENCODED_MESSAGE`.
-   - The user interface must never display an order as "paid" or "automatically dispatched" without real human confirmation via WhatsApp.
+## 2. Payment & Integration Honesty
+- **Never simulate online payments** or display orders as paid/auto-dispatched without real verification.
+- Keep **Cash on Delivery** as the primary enabled method and **Bank Transfer** strictly as manual receipt verification.
+- Keep **JazzCash** and **Easypaisa** disabled (`enabled: false`, `configured: false`) until real merchant gateway credentials are supplied.
+- Never invent bank account numbers, IBANs, social media URLs, or courier API integrations.
+- Do not claim live courier booking APIs exist when tracking IDs are entered manually.
 
-3. **Brand Identity Integrity**:
-   - Always display **Fredo's Collection** with proper capitalization.
-   - Official Phone / WhatsApp: `03051367640` (in URLs: `923051367640`).
-   - Official Email: `umeryjutt345@gmail.com`.
-   - Currency: Pakistani Rupees (`Rs.` / `PKR`). All price displays must be formatted using the `formatPKR` utility.
+## 3. Data & Migration Preservation
+- Preserve all existing working storefront, catalog, cart, wishlist, checkout, WhatsApp, admin, and language features.
+- **Preserve legacy `fredos_*` `localStorage` read fallbacks** (`fredos_collection_cart_v1`, `fredos_collection_wishlist_v1`, `fredos_lang`, `fredos_newsletter_email`) until returning visitor migration is explicitly signed off.
+- Do not delete images or components (e.g., `ProductGrid.tsx`, legacy assets in `public/images/`) without confirming references and getting owner approval.
+- Keep `SafeImage.tsx` fallbacks intact (note `/images/hero.jpg` is currently referenced as the fallback for `imageAssets.hero`).
 
-4. **Size Validation Requirement**:
-   - Clothing items with multiple sizes must enforce size selection. If a customer tries to add an item without choosing a required size, display a clear validation message.
-
-5. **Responsive & Mobile Viewport Rules**:
-   - Must support viewports from 375px up to 1440px desktop.
-   - Floating WhatsApp button must have safe offsets so it does not block navigation or drawer controls.
+## 4. Architecture, Security & Deployment
+- The app is currently a **client-side React SPA** using `localStorage` with **no backend database or authentication**. Do not present `/admin` as production-secured until real auth and server-side/database storage are implemented.
+- Preserve `vercel.json` SPA routing compatibility (`/(.*) -> /index.html`).
+- Keep `public/sitemap.xml` and `public/robots.txt` domain references unchanged until the final production domain is confirmed.
+- Do not modify `metadata.json` name inside AI Studio (workspace constraint).
+- Enforce Pakistani mobile validation (`03XXXXXXXXX` / `+923XXXXXXXXX`) and required garment size selection before adding sized items to the bag.
+- Ensure responsive behavior from mobile (`375px`) through tablet and desktop (`1440px+`), keeping the floating WhatsApp button clear of controls and drawers.

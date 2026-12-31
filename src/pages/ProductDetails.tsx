@@ -1,69 +1,96 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import {
   Heart,
   ShoppingBag,
-  MessageSquare,
+  MessageCircle,
   Truck,
   ShieldCheck,
   RotateCcw,
   Check,
   ChevronRight,
-  Sparkles,
   Ruler,
 } from 'lucide-react';
-import { products, Product } from '../data/products';
-import { storeConfig } from '../data/config';
-import { formatPKR } from '../utils/currency';
+import { Product } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import { useToast } from '../context/ToastContext';
+import { formatPKR } from '../utils/currency';
+import { getColorHex, isLightColor } from '../utils/colors';
+import { generateProductInquiryUrl, openWhatsAppSafely } from '../utils/whatsapp';
 import { ProductCard } from '../components/ProductCard';
 import { QuickViewModal } from '../components/QuickViewModal';
 import { SizeGuideModal } from '../components/SizeGuideModal';
 import { ProductGallery } from '../components/ProductGallery';
-import { generateProductInquiryUrl } from '../utils/whatsapp';
+
+const RECENTLY_VIEWED_KEY = 'velmora_recently_viewed_v1';
 
 export const ProductDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const { products, config } = useStore();
+  const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const { showToast } = useToast();
 
   const product = products.find((p) => p.id === id);
 
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
+  const [galleryIndex, setGalleryIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [validationError, setValidationError] = useState('');
   const [activeTab, setActiveTab] = useState<'description' | 'care' | 'delivery'>('description');
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [justAdded, setJustAdded] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
-
-  const { addToCart } = useCart();
-  const { isInWishlist, toggleWishlist } = useWishlist();
+  const [recentIds, setRecentIds] = useState<string[]>([]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (product) {
-      setSelectedSize(product.availableSizes[0] || '');
-      setSelectedColor(product.availableColors[0] || '');
-      setQuantity(1);
-      setValidationError('');
-      setJustAdded(false);
+    if (!product) return;
+
+    document.title = `${product.name} | ${config.brandName}`;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute(
+        'content',
+        `${product.name} — ${formatPKR(product.price)}. ${product.description.slice(0, 130)}`
+      );
     }
-  }, [id, product]);
+
+    setSelectedSize(product.availableSizes.length === 1 ? product.availableSizes[0] : product.availableSizes[0] || '');
+    setSelectedColor(product.availableColors[0] || '');
+    setGalleryIndex(0);
+    setQuantity(1);
+    setValidationError('');
+    setJustAdded(false);
+
+    // Track recently viewed in localStorage
+    try {
+      const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(parsed)
+        ? parsed.filter((pid): pid is string => typeof pid === 'string' && pid !== product.id)
+        : [];
+      const updated = [product.id, ...list].slice(0, 5);
+      localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
+      setRecentIds(list.slice(0, 4));
+    } catch {
+      setRecentIds([]);
+    }
+  }, [id, product, config.brandName]);
 
   if (!product) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <h2 className="font-serif text-2xl font-semibold text-neutral-900">
-          Outfit Not Found
-        </h2>
-        <p className="text-sm text-neutral-600 mt-2">
-          The requested clothing piece is not currently in our active collection.
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center bg-white">
+        <h2 className="font-serif text-3xl text-[#0B0B0B]">Item Not Found</h2>
+        <p className="text-sm text-[#6B7280] mt-2">
+          This piece is not currently available in our catalog.
         </p>
         <Link
           to="/shop"
-          className="mt-6 px-6 py-2.5 bg-[#173D32] text-white text-xs font-semibold rounded-lg hover:bg-[#122e25] transition-colors"
+          className="mt-6 px-6 py-3 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#022C22]"
         >
           Return to Shop
         </Link>
@@ -72,315 +99,431 @@ export const ProductDetails: React.FC = () => {
   }
 
   const inWishlist = isInWishlist(product.id);
+  const hasStockNumber = typeof product.stockQuantity === 'number';
+  const stockCount = hasStockNumber ? Math.max(0, product.stockQuantity!) : (product.inStock ? undefined : 0);
+  const isOutOfStock = stockCount === 0;
+  const maxQty = typeof stockCount === 'number' && stockCount > 0 ? stockCount : undefined;
+
+  const discountPercent =
+    product.originalPrice && product.originalPrice > product.price
+      ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+      : 0;
+
+  const feeConfigured =
+    typeof config.estimatedDeliveryFee === 'number' &&
+    Number.isFinite(config.estimatedDeliveryFee) &&
+    config.estimatedDeliveryFee >= 0;
+
+  const handleSelectColor = (color: string) => {
+    setSelectedColor(color);
+    setValidationError('');
+    if (product.colorImages && typeof product.colorImages[color] === 'number') {
+      const idx = product.colorImages[color];
+      if (idx >= 0 && idx < product.images.length) {
+        setGalleryIndex(idx);
+      }
+    }
+  };
 
   const handleAddToCart = () => {
-    if (!selectedSize) {
-      setValidationError('Please select your preferred size or fabric type before proceeding.');
+    if (isOutOfStock) {
+      setValidationError('This item is currently out of stock.');
+      showToast('This item is currently out of stock.', 'error');
       return;
     }
+    if (product.availableSizes.length > 0 && !selectedSize) {
+      setValidationError('Please select a size before adding to bag.');
+      showToast('Please select a size first.', 'error');
+      return;
+    }
+    if (product.availableColors.length > 0 && !selectedColor) {
+      setValidationError('Please select a color before adding to bag.');
+      showToast('Please select a color first.', 'error');
+      return;
+    }
+    if (quantity < 1 || (maxQty && quantity > maxQty)) {
+      setValidationError(`Please select a quantity between 1 and ${maxQty || 1}.`);
+      return;
+    }
+
     setValidationError('');
-    addToCart(product, selectedSize, selectedColor, quantity);
-    setJustAdded(true);
-    setTimeout(() => setJustAdded(false), 2000);
-  };
-
-  const handleWhatsAppInstantOrder = () => {
-    if (!selectedSize) {
-      setValidationError('Please select a size first.');
-      return;
+    const ok = addToCart(product, selectedSize || 'Standard', selectedColor, quantity);
+    if (ok) {
+      setJustAdded(true);
+      window.setTimeout(() => setJustAdded(false), 1800);
     }
-    const url = generateProductInquiryUrl(product.name, product.price, selectedSize);
-    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  // Related products from the same gender/category
+  const handleWhatsAppInquiry = () => {
+    const url = generateProductInquiryUrl(
+      product.name,
+      product.price,
+      selectedSize,
+      selectedColor,
+      config.whatsappNumber,
+      product.sku || product.id
+    );
+    const { opened } = openWhatsAppSafely(url);
+    if (!opened) {
+      showToast('Popup blocked — allow popups or use the floating WhatsApp button.', 'error');
+    }
+  };
+
   const relatedProducts = products
     .filter((p) => p.id !== product.id && (p.category === product.category || p.gender === product.gender))
     .slice(0, 4);
 
+  const recentlyViewed = recentIds
+    .map((rid) => products.find((p) => p.id === rid))
+    .filter((p): p is Product => Boolean(p && p.id !== product.id))
+    .slice(0, 4);
+
   return (
-    <div className="min-h-screen bg-white">
-      {/* Breadcrumb strip */}
-      <div className="border-b border-[#E8E4DD] bg-[#F8F6F2]">
+    <div className="min-h-screen bg-white pb-20 lg:pb-0">
+      {/* Breadcrumb */}
+      <div className="border-b border-[#E6E3DA] bg-[#F8F7F2]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-          <nav className="flex items-center gap-2 text-xs text-neutral-500 overflow-x-auto whitespace-nowrap">
-            <Link to="/" className="hover:text-neutral-900 transition-colors">
-              Home
+          <nav className="flex items-center gap-2 text-xs text-[#6B7280] overflow-x-auto whitespace-nowrap">
+            <Link to="/" className="hover:text-[#0B0B0B]">Home</Link>
+            <ChevronRight className="w-3 h-3 shrink-0" />
+            <Link to="/shop" className="hover:text-[#0B0B0B]">Shop</Link>
+            <ChevronRight className="w-3 h-3 shrink-0" />
+            <Link to={`/shop?gender=${product.gender}`} className="hover:text-[#0B0B0B]">
+              {product.gender === 'gents' ? 'Men' : 'Women'}
             </Link>
-            <ChevronRight className="w-3 h-3 text-neutral-400 shrink-0" />
-            <Link to="/shop" className="hover:text-neutral-900 transition-colors">
-              Shop
-            </Link>
-            <ChevronRight className="w-3 h-3 text-neutral-400 shrink-0" />
-            <Link
-              to={`/shop?gender=${product.gender}`}
-              className="hover:text-neutral-900 transition-colors capitalize"
-            >
-              {product.gender}
-            </Link>
-            <ChevronRight className="w-3 h-3 text-neutral-400 shrink-0" />
-            <span className="text-neutral-900 font-medium truncate max-w-xs">
-              {product.name}
-            </span>
+            <ChevronRight className="w-3 h-3 shrink-0" />
+            <span className="text-[#0B0B0B] font-medium truncate max-w-xs">{product.name}</span>
           </nav>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
-        {/* Main PDP Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
-          {/* Left Column: Enhanced Image Gallery with Hover-to-Zoom */}
-          <ProductGallery
-            images={product.images}
-            productName={product.name}
-            onSale={product.onSale}
-            gender={product.gender}
-          />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left: Gallery (vertical thumbnails on desktop, horizontal on mobile) */}
+          <div className="lg:col-span-7 lg:sticky lg:top-24">
+            <ProductGallery
+              images={product.images}
+              productName={product.name}
+              onSale={product.onSale || discountPercent > 0}
+              discountPercent={discountPercent}
+              gender={product.gender}
+              activeIndex={galleryIndex}
+              onIndexChange={setGalleryIndex}
+            />
+          </div>
 
-          {/* Right Column: Contiguous Purchase Module */}
-          <div className="space-y-6">
+          {/* Right: Contiguous Purchase Module */}
+          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
             <div>
-              <div className="text-xs uppercase tracking-widest text-[#C6A36A] font-semibold">
-                {product.categoryName} · {product.gender === 'ladies' ? "Ladies' Collection" : "Gents' Collection"}
+              <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#6B7280] font-medium flex-wrap">
+                <span className="text-[#C5A45A] font-semibold">
+                  {product.gender === 'gents' ? "Men's Collection" : "Women's Collection"}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{product.categoryName}</span>
+                {product.sku && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">SKU {product.sku}</span>
+                  </>
+                )}
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#171717] mt-1.5 leading-tight">
+
+              <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] mt-2 leading-tight text-balance">
                 {product.name}
               </h1>
 
-              {/* Price */}
-              <div className="mt-3 flex items-baseline gap-3">
-                <span className="text-2xl sm:text-3xl font-bold text-[#173D32] font-mono tabular-nums">
+              <div className="mt-4 flex items-baseline gap-3 flex-wrap">
+                <span className="text-2xl sm:text-3xl font-semibold text-[#064E3B] tabular-nums">
                   {formatPKR(product.price)}
                 </span>
-                {product.originalPrice && (
-                  <span className="text-base sm:text-lg text-neutral-400 line-through font-mono tabular-nums">
-                    {formatPKR(product.originalPrice)}
-                  </span>
+                {product.originalPrice && product.originalPrice > product.price && (
+                  <>
+                    <span className="text-base text-[#6B7280] line-through tabular-nums">
+                      {formatPKR(product.originalPrice)}
+                    </span>
+                    <span className="text-xs font-semibold text-[#9B1C1C] tracking-[0.06em] uppercase tabular-nums">
+                      Save {discountPercent}%
+                    </span>
+                  </>
                 )}
-                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                  Inclusive of all taxes
+              </div>
+
+              <p className="mt-3 text-xs font-medium flex items-center gap-2">
+                <span className={isOutOfStock ? 'text-[#9B1C1C]' : 'text-[#064E3B]'}>
+                  {isOutOfStock
+                    ? 'Out of Stock'
+                    : typeof stockCount === 'number'
+                      ? `In Stock · ${stockCount} available`
+                      : 'In Stock'}
                 </span>
-              </div>
+              </p>
             </div>
 
-            {/* Quick Specs strip */}
-            <div className="bg-[#F8F6F2] p-4 rounded-lg border border-[#E8E4DD] space-y-1.5 text-xs text-neutral-700">
-              <div className="flex justify-between">
-                <span className="text-neutral-500">Fabric Composition:</span>
-                <span className="font-semibold text-neutral-900">{product.fabric}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-500">Outfit Type:</span>
-                <span className="font-semibold text-neutral-900">{product.pieces}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-500">Stock Status:</span>
-                <span className="font-semibold text-emerald-700">Available In Stock</span>
-              </div>
-            </div>
+            <p className="text-sm text-[#6B7280] leading-relaxed">
+              {product.description}
+            </p>
 
-            {/* Size Selector & Size Guide */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-medium text-neutral-800">
-                <span>Select Size / Cut: <span className="font-bold text-[#173D32]">{selectedSize || 'None chosen'}</span></span>
-                <button
-                  type="button"
-                  onClick={() => setIsSizeGuideOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#173D32] hover:text-[#C6A36A] transition-colors underline underline-offset-4 cursor-pointer"
-                >
-                  <Ruler className="w-3.5 h-3.5" />
-                  <span>Size Guide & Table</span>
-                </button>
-              </div>
-              {validationError && (
-                <span className="text-[#B42318] font-semibold text-xs block">{validationError}</span>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                {product.availableSizes.map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => {
-                      setSelectedSize(size);
-                      setValidationError('');
-                    }}
-                    className={`px-4 py-2.5 text-xs font-semibold rounded-lg border transition-all ${
-                      selectedSize === size
-                        ? 'border-[#173D32] bg-[#173D32] text-white shadow-xs'
-                        : 'border-[#E8E4DD] bg-white text-neutral-700 hover:border-neutral-400'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Color Selector */}
+            {/* Color Swatches */}
             {product.availableColors.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-xs font-medium text-neutral-800">
-                  Select Color: <span className="font-semibold text-[#173D32]">{selectedColor}</span>
+              <div className="space-y-2.5 pt-2 border-t border-[#E6E3DA]">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#6B7280]">
+                    Color: <strong className="text-[#0B0B0B] font-semibold">{selectedColor}</strong>
+                  </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {product.availableColors.map((color) => (
-                    <button
-                      key={color}
-                      onClick={() => setSelectedColor(color)}
-                      className={`px-3 py-1.5 text-xs rounded-md border transition-all ${
-                        selectedColor === color
-                          ? 'border-[#173D32] bg-[#F8F6F2] font-semibold text-[#173D32]'
-                          : 'border-[#E8E4DD] text-neutral-700 hover:border-neutral-400'
-                      }`}
-                    >
-                      {color}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap gap-3">
+                  {product.availableColors.map((color) => {
+                    const hex = getColorHex(color);
+                    const light = isLightColor(hex);
+                    const active = selectedColor === color;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => handleSelectColor(color)}
+                        aria-label={`Select color ${color}`}
+                        aria-pressed={active}
+                        title={color}
+                        className={`group flex items-center gap-2.5 min-h-[42px] px-3 py-1.5 border transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#064E3B] bg-[#F8F7F2]'
+                            : 'border-[#E6E3DA] bg-white hover:border-[#064E3B]/60'
+                        }`}
+                      >
+                        <span
+                          className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center ${
+                            light ? 'border border-[#0B0B0B]/25' : ''
+                          } ${active ? 'ring-2 ring-offset-1 ring-[#064E3B]' : ''}`}
+                          style={{ backgroundColor: hex }}
+                        >
+                          {active && (
+                            <Check className={`w-3 h-3 stroke-[2.5] ${light ? 'text-[#0B0B0B]' : 'text-white'}`} />
+                          )}
+                        </span>
+                        <span className={`text-xs ${active ? 'font-semibold text-[#064E3B]' : 'text-[#0B0B0B]'}`}>
+                          {color}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* Quantity Selector & Actions */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center border border-[#E8E4DD] rounded-lg bg-[#F8F6F2] overflow-hidden">
+            {/* Sizes */}
+            {product.availableSizes.length > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-[#E6E3DA]">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#6B7280]">
+                    Size: <strong className="text-[#064E3B]">{selectedSize || 'Select a size'}</strong>
+                  </span>
                   <button
+                    type="button"
+                    onClick={() => setIsSizeGuideOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#064E3B] hover:text-[#C5A45A] underline underline-offset-4 cursor-pointer min-h-[36px]"
+                  >
+                    <Ruler className="w-3.5 h-3.5" />
+                    <span>Size Guide</span>
+                  </button>
+                </div>
+
+                {validationError && (
+                  <p role="alert" className="text-[#9B1C1C] font-medium text-xs">
+                    {validationError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {product.availableSizes.map((size) => {
+                    const active = selectedSize === size;
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSize(size);
+                          setValidationError('');
+                        }}
+                        aria-pressed={active}
+                        className={`min-h-[44px] min-w-[48px] px-4 py-2.5 text-xs font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                            : 'border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B]'
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Quantity & Primary Actions */}
+            <div className="space-y-3 pt-2 border-t border-[#E6E3DA]">
+              <div className="flex items-center justify-between text-xs text-[#6B7280]">
+                <span>Quantity</span>
+                {typeof maxQty === 'number' && (
+                  <span className="tabular-nums">Max {maxQty} available</span>
+                )}
+              </div>
+
+              <div className="flex items-stretch gap-3">
+                <div className="flex items-center border border-[#E6E3DA] bg-[#F8F7F2] shrink-0">
+                  <button
+                    type="button"
+                    disabled={quantity <= 1 || isOutOfStock}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="px-3 py-2 text-neutral-600 hover:bg-[#E8E4DD] transition-colors"
+                    className="w-11 h-12 text-base text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     aria-label="Decrease quantity"
                   >
-                    -
+                    −
                   </button>
-                  <span className="px-4 py-2 text-sm font-bold text-neutral-900 font-mono tabular-nums">
+                  <span className="w-10 text-center text-sm font-semibold tabular-nums">
                     {quantity}
                   </span>
                   <button
-                    onClick={() => setQuantity((q) => q + 1)}
-                    className="px-3 py-2 text-neutral-600 hover:bg-[#E8E4DD] transition-colors"
+                    type="button"
+                    disabled={isOutOfStock || (typeof maxQty === 'number' && quantity >= maxQty)}
+                    onClick={() =>
+                      setQuantity((q) => (typeof maxQty === 'number' ? Math.min(maxQty, q + 1) : q + 1))
+                    }
+                    className="w-11 h-12 text-base text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     aria-label="Increase quantity"
                   >
                     +
                   </button>
                 </div>
 
-                {/* Add to Bag Button */}
                 <button
+                  type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 py-3 px-6 bg-[#173D32] hover:bg-[#122e25] text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                  disabled={isOutOfStock}
+                  className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {justAdded ? (
                     <>
-                      <Check className="w-4 h-4 text-emerald-400" />
-                      <span>Added to Your Bag!</span>
+                      <Check className="w-4 h-4 text-[#D4AF37]" />
+                      <span>Added to Bag</span>
                     </>
                   ) : (
                     <>
                       <ShoppingBag className="w-4 h-4" />
-                      <span>Add to Bag</span>
+                      <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
                     </>
                   )}
                 </button>
 
-                {/* Wishlist Button */}
                 <button
+                  type="button"
                   onClick={() => toggleWishlist(product.id)}
-                  aria-label="Toggle Wishlist"
-                  className={`p-3 rounded-lg border transition-colors ${
+                  aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                  className={`w-12 min-h-[48px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                     inWishlist
-                      ? 'border-red-200 bg-red-50 text-red-600'
-                      : 'border-[#E8E4DD] text-neutral-600 hover:text-red-600 hover:bg-neutral-50'
+                      ? 'border-[#9B1C1C]/40 bg-red-50 text-[#9B1C1C]'
+                      : 'border-[#E6E3DA] text-[#6B7280] hover:text-[#9B1C1C]'
                   }`}
                 >
-                  <Heart className={`w-5 h-5 ${inWishlist ? 'fill-current' : ''}`} />
+                  <Heart className={`w-4.5 h-4.5 ${inWishlist ? 'fill-current' : ''}`} />
                 </button>
               </div>
 
-              {/* Instant WhatsApp Inquiry Button */}
               <button
-                onClick={handleWhatsAppInstantOrder}
-                className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                type="button"
+                onClick={handleWhatsAppInquiry}
+                className="w-full min-h-[46px] px-4 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4 fill-current" />
-                <span>Instant WhatsApp Inquiry for this Outfit</span>
+                <MessageCircle className="w-4 h-4" />
+                <span>Inquire on WhatsApp</span>
               </button>
             </div>
 
-            {/* Delivery & Trust highlights */}
-            <div className="pt-4 border-t border-[#E8E4DD] space-y-2.5 text-xs text-neutral-600">
-              <div className="flex items-center gap-2.5">
-                <Truck className="w-4 h-4 text-[#C6A36A] shrink-0" />
-                <span>Standard Delivery: Rs. 250 (Free on orders above Rs. 6,000)</span>
+            {/* Key Specifications */}
+            <div className="bg-[#F8F7F2] p-4 border border-[#E6E3DA] space-y-2 text-xs">
+              <div className="flex justify-between gap-4">
+                <span className="text-[#6B7280]">Fabric</span>
+                <span className="font-medium text-[#0B0B0B] text-right">{product.fabric}</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[#C6A36A] shrink-0" />
-                <span>100% Genuine Fabric Guarantee & Safe Packaging</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-[#6B7280]">Pieces</span>
+                <span className="font-medium text-[#0B0B0B] text-right">{product.pieces}</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <RotateCcw className="w-4 h-4 text-[#C6A36A] shrink-0" />
-                <span>Easy 7-day exchange window for sizing or defects</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-[#6B7280]">Item ID</span>
+                <span className="font-medium text-[#0B0B0B] tabular-nums">{product.id}</span>
               </div>
             </div>
 
-            {/* Tabs: Description, Care, Delivery */}
-            <div className="pt-6 border-t border-[#E8E4DD]">
-              <div className="flex items-center gap-6 border-b border-[#E8E4DD] text-xs font-semibold">
-                <button
-                  onClick={() => setActiveTab('description')}
-                  className={`pb-2.5 transition-colors relative ${
-                    activeTab === 'description'
-                      ? 'text-[#173D32]'
-                      : 'text-neutral-500 hover:text-neutral-900'
-                  }`}
-                >
-                  Description
-                  {activeTab === 'description' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#173D32]" />
+            {/* Delivery & Trust Highlights */}
+            <div className="space-y-2.5 text-xs text-[#6B7280]">
+              <div className="flex items-start gap-2.5">
+                <Truck className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+                <span>
+                  {feeConfigured ? (
+                    <>
+                      Standard delivery: <strong className="text-[#0B0B0B] tabular-nums">{formatPKR(config.estimatedDeliveryFee)}</strong>
+                      {config.freeDeliveryThreshold > 0
+                        ? ` (Free above ${formatPKR(config.freeDeliveryThreshold)})`
+                        : ''}
+                    </>
+                  ) : (
+                    'Delivery charges will be confirmed on WhatsApp.'
                   )}
-                </button>
-                <button
-                  onClick={() => setActiveTab('care')}
-                  className={`pb-2.5 transition-colors relative ${
-                    activeTab === 'care'
-                      ? 'text-[#173D32]'
-                      : 'text-neutral-500 hover:text-neutral-900'
-                  }`}
-                >
-                  Fabric & Care
-                  {activeTab === 'care' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#173D32]" />
-                  )}
-                </button>
-                <button
-                  onClick={() => setActiveTab('delivery')}
-                  className={`pb-2.5 transition-colors relative ${
-                    activeTab === 'delivery'
-                      ? 'text-[#173D32]'
-                      : 'text-neutral-500 hover:text-neutral-900'
-                  }`}
-                >
-                  Delivery & Returns
-                  {activeTab === 'delivery' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#173D32]" />
-                  )}
-                </button>
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+                <span>Order easily via WhatsApp with Cash on Delivery across Pakistan</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <RotateCcw className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+                <span>7-day exchange window for unworn items with original tags intact</span>
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="pt-5 border-t border-[#E6E3DA]">
+              <div className="flex items-center gap-6 border-b border-[#E6E3DA] text-xs font-semibold uppercase tracking-[0.12em] overflow-x-auto">
+                {(['description', 'care', 'delivery'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className={`pb-3 whitespace-nowrap shrink-0 transition-colors relative cursor-pointer ${
+                      activeTab === tab ? 'text-[#064E3B]' : 'text-[#6B7280] hover:text-[#0B0B0B]'
+                    }`}
+                  >
+                    {tab === 'description'
+                      ? 'Details'
+                      : tab === 'care'
+                        ? 'Fabric & Care'
+                        : 'Delivery'}
+                    {activeTab === tab && (
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
+                    )}
+                  </button>
+                ))}
               </div>
 
-              <div className="pt-4 text-xs sm:text-sm text-neutral-600 leading-relaxed">
-                {activeTab === 'description' && (
-                  <p>{product.description}</p>
-                )}
+              <div className="pt-4 text-sm text-[#6B7280] leading-relaxed">
+                {activeTab === 'description' && <p>{product.description}</p>}
                 {activeTab === 'care' && (
                   <ul className="space-y-1.5 list-disc list-inside">
-                    {product.careInstructions.map((instruction, i) => (
-                      <li key={i}>{instruction}</li>
+                    {product.careInstructions.map((inst, i) => (
+                      <li key={i}>{inst}</li>
                     ))}
                   </ul>
                 )}
                 {activeTab === 'delivery' && (
-                  <div className="space-y-2">
-                    <p>• Estimated nationwide delivery time: <strong>{storeConfig.deliveryEstimatedDays}</strong>.</p>
-                    <p>• Parcels are sent through registered courier services with live tracking SMS.</p>
-                    <p>• Cash on Delivery available at your doorstep.</p>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <p>Estimated nationwide delivery: <strong className="text-[#0B0B0B]">{config.deliveryEstimatedDays}</strong>.</p>
+                    <p>Dispatch method: {config.deliveryMethod}.</p>
+                    <p>
+                      {feeConfigured
+                        ? `Flat delivery fee is ${formatPKR(config.estimatedDeliveryFee)}${config.freeDeliveryThreshold > 0 ? ` (free over ${formatPKR(config.freeDeliveryThreshold)})` : ''}. City-specific charges, if any, are confirmed before dispatch.`
+                        : 'Delivery charges will be confirmed on WhatsApp before your order is dispatched.'}
+                    </p>
                   </div>
                 )}
               </div>
@@ -388,47 +531,80 @@ export const ProductDetails: React.FC = () => {
           </div>
         </div>
 
-        {/* Related Products Section */}
+        {/* Related Pieces */}
         {relatedProducts.length > 0 && (
-          <div className="mt-20 pt-12 border-t border-[#E8E4DD]">
-            <div className="flex items-center justify-between mb-8">
+          <section className="mt-16 sm:mt-20 pt-12 border-t border-[#E6E3DA]">
+            <div className="flex items-center justify-between mb-8 gap-4">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#C6A36A]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A45A]">
                   Complete The Look
-                </span>
-                <h3 className="font-serif text-2xl font-semibold text-neutral-900 mt-0.5">
-                  Related Outfits
-                </h3>
+                </p>
+                <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#0B0B0B] mt-1">
+                  Related Pieces
+                </h2>
               </div>
               <Link
-                to={`/shop?category=${product.category}`}
-                className="text-xs font-semibold text-[#173D32] hover:text-[#C6A36A]"
+                to={`/shop?gender=${product.gender}`}
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#064E3B] hover:text-[#C5A45A] whitespace-nowrap shrink-0"
               >
-                View Category
+                View All
               </Link>
             </div>
-
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
               {relatedProducts.map((rel) => (
-                <ProductCard
-                  key={rel.id}
-                  product={rel}
-                  onQuickView={setQuickViewProduct}
-                />
+                <ProductCard key={rel.id} product={rel} onQuickView={setQuickViewProduct} />
               ))}
             </div>
-          </div>
+          </section>
+        )}
+
+        {/* Recently Viewed */}
+        {recentlyViewed.length > 0 && (
+          <section className="mt-16 pt-12 border-t border-[#E6E3DA]">
+            <div className="mb-8">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A45A]">
+                Your Browsing History
+              </p>
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#0B0B0B] mt-1">
+                Recently Viewed
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+              {recentlyViewed.map((item) => (
+                <ProductCard key={item.id} product={item} onQuickView={setQuickViewProduct} />
+              ))}
+            </div>
+          </section>
         )}
       </div>
 
-      {/* Quick View Modal */}
+      {/* Compact Sticky Mobile Buy Bar (under 15% mobile height cap) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E6E3DA] px-4 py-2.5 flex items-center justify-between gap-3 no-print">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[#064E3B] tabular-nums leading-tight">
+            {formatPKR(product.price)}
+          </p>
+          <p className="text-[11px] text-[#6B7280] truncate">
+            {selectedSize || 'Choose size'}
+            {selectedColor ? ` · ${selectedColor}` : ''}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={isOutOfStock}
+          className="px-5 min-h-[44px] bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center gap-2 shrink-0 cursor-pointer"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          <span>{isOutOfStock ? 'Sold Out' : 'Add to Bag'}</span>
+        </button>
+      </div>
+
       <QuickViewModal
         product={quickViewProduct}
         isOpen={!!quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
       />
-
-      {/* Sizing Measurement Table Modal */}
       <SizeGuideModal
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}

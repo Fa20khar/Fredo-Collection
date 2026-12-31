@@ -1,93 +1,204 @@
 import { storeConfig } from '../data/config';
 import { formatPKR } from './currency';
 
+export interface WhatsAppOrderItem {
+  productId?: string;
+  name: string;
+  size: string;
+  color?: string;
+  quantity: number;
+  unitPrice: number;
+}
+
 export interface WhatsAppOrderDetails {
+  orderNumber?: string;
   customerName: string;
   customerPhone: string;
+  province?: string;
   city: string;
+  area?: string;
   address: string;
+  houseNo?: string;
+  postalCode?: string;
+  paymentMethodLabel?: string;
+  paymentReference?: string;
+  promoCode?: string;
+  discount?: number;
   notes?: string;
-  items: Array<{
-    name: string;
-    size: string;
-    color?: string;
-    quantity: number;
-    unitPrice: number;
-  }>;
+  items: WhatsAppOrderItem[];
   subtotal: number;
-  deliveryFee: number;
-  total: number;
+  deliveryFee: number | null; // null means confirm on WhatsApp
+  total: number | null; // null when delivery fee needs confirmation
 }
 
 /**
- * Generate official WhatsApp click-to-chat URL for an order
- * Destination: https://wa.me/923051367640?text=...
+ * Cleans a configured WhatsApp number to international digits-only format for wa.me links.
+ * Converts local Pakistani 03XXXXXXXXX numbers to 923XXXXXXXXX automatically.
  */
-export function generateWhatsAppOrderUrl(details: WhatsAppOrderDetails): string {
+export function sanitizeWaNumber(num?: string): string {
+  const fallback = storeConfig.whatsappNumber.replace(/\D/g, '');
+  let cleaned = (num || fallback).replace(/\D/g, '');
+  if (cleaned.startsWith('03') && cleaned.length === 11) {
+    cleaned = `92${cleaned.slice(1)}`;
+  }
+  return cleaned || fallback;
+}
+
+/**
+ * Builds the formatted plain-text WhatsApp order message from live cart and customer data.
+ */
+export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string {
   const lines: string[] = [];
 
-  lines.push(`🌟 *NEW ORDER REQUEST — FREDO'S COLLECTION* 🌟`);
-  lines.push(`----------------------------------------`);
-  lines.push(`👤 *Customer Information:*`);
-  lines.push(`• Name: ${details.customerName}`);
-  lines.push(`• Contact Phone: ${details.customerPhone}`);
-  lines.push(`• City: ${details.city}`);
-  lines.push(`• Delivery Address: ${details.address}`);
-  if (details.notes && details.notes.trim()) {
-    lines.push(`• Special Instructions: ${details.notes.trim()}`);
+  lines.push(`Hello VELMORA! I would like to place an order.`);
+  if (details.orderNumber) {
+    lines.push(`Local Reference: ${details.orderNumber}`);
   }
   lines.push(``);
+  lines.push(`CUSTOMER DETAILS`);
+  lines.push(``);
+  lines.push(`Name: ${details.customerName}`);
+  lines.push(`Phone: ${details.customerPhone}`);
+  if (details.province) {
+    lines.push(`Province: ${details.province}`);
+  }
+  lines.push(`City: ${details.city}`);
+  if (details.area) {
+    lines.push(`Area: ${details.area}`);
+  }
+  const fullAddr = [details.houseNo, details.address].filter(Boolean).join(', ');
+  lines.push(`Delivery Address: ${fullAddr}`);
+  if (details.postalCode) {
+    lines.push(`Postal Code: ${details.postalCode}`);
+  }
 
-  lines.push(`🛍️ *Order Items:*`);
+  lines.push(``);
+  lines.push(`ORDER DETAILS`);
+  lines.push(``);
+
   details.items.forEach((item, index) => {
     const itemSubtotal = item.unitPrice * item.quantity;
-    lines.push(`${index + 1}. *${item.name}*`);
-    lines.push(`   - Size: ${item.size || 'Standard'}`);
-    if (item.color) {
-      lines.push(`   - Color: ${item.color}`);
+    lines.push(`${index + 1}. Product: ${item.name}`);
+    if (item.productId) {
+      lines.push(`   Product ID: ${item.productId}`);
     }
-    lines.push(`   - Qty: ${item.quantity} × ${formatPKR(item.unitPrice)} = ${formatPKR(itemSubtotal)}`);
+    lines.push(`   Size: ${item.size || 'Standard'}`);
+    if (item.color) {
+      lines.push(`   Color: ${item.color}`);
+    }
+    lines.push(`   Quantity: ${item.quantity}`);
+    lines.push(`   Unit Price: ${formatPKR(item.unitPrice)}`);
+    lines.push(`   Subtotal: ${formatPKR(itemSubtotal)}`);
+    if (index < details.items.length - 1) {
+      lines.push(``);
+    }
   });
+
   lines.push(``);
+  lines.push(`PAYMENT METHOD: ${details.paymentMethodLabel || 'Cash on Delivery'}`);
+  if (details.paymentReference && details.paymentReference.trim()) {
+    lines.push(`Transaction Ref: ${details.paymentReference.trim()}`);
+  }
+  lines.push(``);
+  lines.push(`Subtotal: ${formatPKR(details.subtotal)}`);
+  if (details.discount && details.discount > 0) {
+    lines.push(
+      `Discount${details.promoCode ? ` (${details.promoCode})` : ''}: -${formatPKR(details.discount)}`
+    );
+  }
+  if (details.deliveryFee === null) {
+    lines.push(`Delivery Charges: To be confirmed on WhatsApp`);
+    lines.push(`TOTAL: To be confirmed on WhatsApp (Subtotal: ${formatPKR(details.subtotal - (details.discount || 0))})`);
+  } else {
+    lines.push(
+      `Delivery Charges: ${details.deliveryFee === 0 ? 'FREE' : formatPKR(details.deliveryFee)}`
+    );
+    const computedTotal =
+      details.total !== null
+        ? details.total
+        : Math.max(0, details.subtotal - (details.discount || 0)) + details.deliveryFee;
+    lines.push(`TOTAL: ${formatPKR(computedTotal)}`);
+  }
 
-  lines.push(`💳 *Order Financial Summary:*`);
-  lines.push(`• Subtotal: ${formatPKR(details.subtotal)}`);
-  lines.push(`• Est. Delivery Charges: ${details.deliveryFee === 0 ? 'FREE' : formatPKR(details.deliveryFee)}`);
-  lines.push(`• *Total Estimated Amount: ${formatPKR(details.total)}*`);
-  lines.push(`----------------------------------------`);
-  lines.push(`ℹ️ _Please confirm availability and dispatch timeline for my order. Thank you!_`);
-
-  const rawMessage = lines.join('\n');
-  const encoded = encodeURIComponent(rawMessage);
-  return `https://wa.me/${storeConfig.whatsappNumber}?text=${encoded}`;
-}
-
-/**
- * Generate direct inquiry WhatsApp URL for a specific product
- */
-export function generateProductInquiryUrl(productName: string, price: number, selectedSize?: string): string {
-  const lines: string[] = [
-    `Salam Fredo's Collection! ✨`,
-    `I am interested in this product from your collection:`,
-    `• Product: *${productName}*`,
-    `• Price: ${formatPKR(price)}`,
-  ];
-
-  if (selectedSize) {
-    lines.push(`• Size: ${selectedSize}`);
+  if (details.notes && details.notes.trim()) {
+    lines.push(``);
+    lines.push(`Additional Instructions: ${details.notes.trim()}`);
   }
 
   lines.push(``);
-  lines.push(`Could you please share availability and more details? Thank you!`);
+  lines.push(`Please confirm product availability and my order.`);
+  lines.push(``);
+  lines.push(`Thank you!`);
+  lines.push(`VELMORA — WEAR YOUR ELEGANCE.`);
 
-  const raw = lines.join('\n');
-  return `https://wa.me/${storeConfig.whatsappNumber}?text=${encodeURIComponent(raw)}`;
+  return lines.join('\n');
 }
 
 /**
- * Generate simple direct customer support WhatsApp URL
+ * Generate official WhatsApp click-to-chat URL for an order.
+ * Supports admin-configured WhatsApp Business number.
  */
-export function generateSupportWhatsAppUrl(customMessage?: string): string {
-  const msg = customMessage || `Salam Fredo's Collection! I would like to inquire about your clothing collection.`;
-  return `https://wa.me/${storeConfig.whatsappNumber}?text=${encodeURIComponent(msg)}`;
+export function generateWhatsAppOrderUrl(
+  details: WhatsAppOrderDetails,
+  whatsappNumber?: string
+): string {
+  const targetNumber = sanitizeWaNumber(whatsappNumber);
+  const message = buildWhatsAppOrderMessage(details);
+  return `https://wa.me/${targetNumber}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Generate direct inquiry WhatsApp URL for a specific product.
+ */
+export function generateProductInquiryUrl(
+  productName: string,
+  price: number,
+  selectedSize?: string,
+  selectedColor?: string,
+  whatsappNumber?: string,
+  productId?: string
+): string {
+  const targetNumber = sanitizeWaNumber(whatsappNumber);
+  const lines: string[] = [
+    `Hello VELMORA!`,
+    `I would like to inquire about this item:`,
+    `Product: ${productName}`,
+  ];
+
+  if (productId) lines.push(`Product ID: ${productId}`);
+  lines.push(`Price: ${formatPKR(price)}`);
+  if (selectedSize) lines.push(`Size: ${selectedSize}`);
+  if (selectedColor) lines.push(`Color: ${selectedColor}`);
+
+  lines.push(``);
+  lines.push(`Please share availability and delivery details. Thank you!`);
+
+  return `https://wa.me/${targetNumber}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+/**
+ * Generate direct customer support WhatsApp URL.
+ */
+export function generateSupportWhatsAppUrl(
+  customMessage?: string,
+  whatsappNumber?: string
+): string {
+  const targetNumber = sanitizeWaNumber(whatsappNumber);
+  const msg = customMessage || `Hello VELMORA! I would like assistance with your collection.`;
+  return `https://wa.me/${targetNumber}?text=${encodeURIComponent(msg)}`;
+}
+
+/**
+ * Opens a wa.me link in a new tab safely and detects popup blockers.
+ */
+export function openWhatsAppSafely(url: string): { opened: boolean } {
+  try {
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!win || win.closed || typeof win.closed === 'undefined') {
+      return { opened: false };
+    }
+    return { opened: true };
+  } catch {
+    return { opened: false };
+  }
 }

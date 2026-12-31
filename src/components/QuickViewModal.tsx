@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Heart, ShoppingBag, MessageSquare, Check, ArrowRight, Ruler, ZoomIn } from 'lucide-react';
+import { X, Heart, ShoppingBag, MessageCircle, Check, ArrowRight, Ruler, ZoomIn } from 'lucide-react';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
+import { getColorHex, isLightColor } from '../utils/colors';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { generateProductInquiryUrl } from '../utils/whatsapp';
+import { useStore } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
+import { generateProductInquiryUrl, openWhatsAppSafely } from '../utils/whatsapp';
 import { SizeGuideModal } from './SizeGuideModal';
 
 interface QuickViewModalProps {
@@ -17,6 +20,8 @@ interface QuickViewModalProps {
 export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen, onClose }) => {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { config } = useStore();
+  const { showToast } = useToast();
 
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -43,48 +48,78 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   if (!isOpen || !product) return null;
 
   const inWishlist = isInWishlist(product.id);
+  const hasStockNumber = typeof product.stockQuantity === 'number';
+  const stockCount = hasStockNumber ? Math.max(0, product.stockQuantity!) : (product.inStock ? undefined : 0);
+  const isOutOfStock = stockCount === 0;
+  const maxQty = typeof stockCount === 'number' && stockCount > 0 ? stockCount : undefined;
+  const discountPercent =
+    product.originalPrice && product.originalPrice > product.price
+      ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+      : 0;
+
+  const handleSelectColor = (color: string) => {
+    setSelectedColor(color);
+    setValidationError('');
+    if (product.colorImages && typeof product.colorImages[color] === 'number') {
+      const idx = product.colorImages[color];
+      if (idx >= 0 && idx < product.images.length) {
+        setSelectedImageIndex(idx);
+      }
+    }
+  };
 
   const handleAddToCart = () => {
-    if (!selectedSize) {
+    if (isOutOfStock) {
+      setValidationError('This item is currently out of stock.');
+      return;
+    }
+    if (product.availableSizes.length > 0 && !selectedSize) {
       setValidationError('Please select a size before adding to bag.');
       return;
     }
     setValidationError('');
-    addToCart(product, selectedSize, selectedColor, quantity);
-    setJustAdded(true);
-    setTimeout(() => {
-      setJustAdded(false);
-      onClose();
-    }, 900);
+    const ok = addToCart(product, selectedSize || 'Standard', selectedColor, quantity);
+    if (ok) {
+      setJustAdded(true);
+      window.setTimeout(() => {
+        setJustAdded(false);
+        onClose();
+      }, 650);
+    }
   };
 
   const handleWhatsAppInquiry = () => {
-    const url = generateProductInquiryUrl(product.name, product.price, selectedSize);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const url = generateProductInquiryUrl(
+      product.name,
+      product.price,
+      selectedSize,
+      selectedColor,
+      config.whatsappNumber,
+      product.sku || product.id
+    );
+    const { opened } = openWhatsAppSafely(url);
+    if (!opened) {
+      showToast('Popup blocked — allow popups or use the floating WhatsApp button.', 'error');
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
 
-      {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl border border-[#E8E4DD] overflow-hidden z-10 my-8 animate-in fade-in zoom-in-95 duration-200">
-        {/* Close Button */}
+      <div className="relative w-full max-w-3xl bg-white border border-[#E6E3DA] overflow-hidden z-10 my-8">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/80 hover:bg-neutral-100 text-neutral-600 transition-colors shadow-xs"
+          className="absolute top-3.5 right-3.5 z-20 p-2 bg-white/95 hover:bg-[#F8F7F2] text-[#0B0B0B] cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-2">
-          {/* Left Column: Image & Gallery */}
-          <div className="bg-[#F8F6F2] p-6 flex flex-col justify-between">
+          {/* Image */}
+          <div className="bg-[#F8F7F2] p-5 flex flex-col justify-between">
             <div
               ref={imageContainerRef}
               onMouseMove={(e) => {
@@ -96,61 +131,56 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
               }}
               onMouseEnter={() => setIsImageHovered(true)}
               onMouseLeave={() => setIsImageHovered(false)}
-              className="relative aspect-3/4 rounded-lg overflow-hidden bg-white shadow-xs cursor-crosshair select-none"
-              title="Hover to zoom fabric detail"
+              className="relative aspect-3/4 overflow-hidden bg-white cursor-crosshair select-none"
             >
               <img
                 src={product.images[selectedImageIndex] || product.images[0]}
                 onError={(e) => {
-                  const fallback =
+                  (e.target as HTMLImageElement).src =
                     product.gender === 'ladies'
                       ? '/images/ladies_bin_saeed.jpg'
                       : '/images/gents_wool_shadar.jpg';
-                  (e.target as HTMLImageElement).src = fallback;
                 }}
                 alt={product.name}
                 referrerPolicy="no-referrer"
                 style={{
                   transformOrigin: `${imageZoomPos.x}% ${imageZoomPos.y}%`,
                   transform: isImageHovered ? 'scale(2.2)' : 'scale(1)',
-                  transition: isImageHovered ? 'transform 0.08s ease-out' : 'transform 0.3s ease-out',
+                  transition: isImageHovered ? 'transform 0.08s ease-out' : 'transform 0.25s ease-out',
                 }}
-                className="w-full h-full object-cover object-top pointer-events-none will-change-transform"
+                className="w-full h-full object-cover object-top pointer-events-none"
               />
-
+              {discountPercent > 0 && (
+                <span className="absolute top-3 left-3 text-[10px] font-semibold px-2 py-0.5 bg-[#9B1C1C] text-white uppercase tracking-[0.12em]">
+                  Save {discountPercent}%
+                </span>
+              )}
               <div
-                className={`absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium backdrop-blur-xs transition-opacity duration-200 pointer-events-none ${
-                  isImageHovered ? 'bg-[#173D32]/90 text-white' : 'bg-black/50 text-white/90'
+                className={`absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium pointer-events-none ${
+                  isImageHovered ? 'bg-[#064E3B]/90 text-white' : 'bg-black/55 text-white/95'
                 }`}
               >
-                <ZoomIn className="w-3 h-3 text-[#C6A36A]" />
+                <ZoomIn className="w-3 h-3 text-[#D4AF37]" />
                 <span>{isImageHovered ? '2.2x Zoom' : 'Hover to zoom'}</span>
               </div>
             </div>
 
-            {/* Thumbnail selector */}
             {product.images.length > 1 && (
-              <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-1">
+              <div className="flex items-center gap-2 mt-3 overflow-x-auto pb-1">
                 {product.images.map((img, idx) => (
                   <button
-                    key={idx}
+                    key={`${img}-${idx}`}
+                    type="button"
                     onClick={() => setSelectedImageIndex(idx)}
-                    className={`relative w-14 h-16 rounded-md overflow-hidden border-2 transition-all shrink-0 ${
-                      selectedImageIndex === idx ? 'border-[#173D32]' : 'border-transparent opacity-70 hover:opacity-100'
+                    className={`relative w-14 h-16 overflow-hidden border-2 shrink-0 cursor-pointer ${
+                      selectedImageIndex === idx ? 'border-[#064E3B]' : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
                     <img
                       src={img}
-                      onError={(e) => {
-                        const fallback =
-                          product.gender === 'ladies'
-                            ? '/images/ladies_bin_saeed.jpg'
-                            : '/images/gents_wool_shadar.jpg';
-                        (e.target as HTMLImageElement).src = fallback;
-                      }}
-                      alt=""
+                      alt={`${product.name} thumb ${idx + 1}`}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   </button>
                 ))}
@@ -158,114 +188,134 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
             )}
           </div>
 
-          {/* Right Column: Details & Actions */}
-          <div className="p-6 sm:p-8 flex flex-col justify-between">
+          {/* Details */}
+          <div className="p-6 sm:p-7 flex flex-col justify-between max-h-[82vh] overflow-y-auto">
             <div className="space-y-4">
               <div>
-                <div className="text-xs uppercase tracking-wider text-neutral-500 font-medium">
-                  {product.categoryName} · {product.gender === 'ladies' ? 'Ladies' : 'Gents'}
+                <div className="text-[10px] uppercase tracking-[0.16em] text-[#6B7280] font-medium">
+                  {product.gender === 'gents' ? 'Men' : 'Women'} · {product.categoryName}
+                  {product.sku ? ` · ${product.sku}` : ''}
                 </div>
-                <h3 className="font-serif text-2xl font-semibold text-[#171717] mt-1">
+                <h3 className="font-serif text-2xl font-normal text-[#0B0B0B] mt-1 leading-snug">
                   {product.name}
                 </h3>
-                <div className="mt-2 flex items-baseline gap-3">
-                  <span className="text-xl font-bold text-[#173D32] font-mono tabular-nums">
+                <div className="mt-2 flex items-baseline gap-3 flex-wrap">
+                  <span className="text-xl font-semibold text-[#064E3B] tabular-nums">
                     {formatPKR(product.price)}
                   </span>
-                  {product.originalPrice && (
-                    <span className="text-sm text-neutral-400 line-through font-mono tabular-nums">
+                  {product.originalPrice && product.originalPrice > product.price && (
+                    <span className="text-sm text-[#6B7280] line-through tabular-nums">
                       {formatPKR(product.originalPrice)}
                     </span>
                   )}
-                  {product.onSale && (
-                    <span className="text-xs font-semibold px-2 py-0.5 bg-[#B42318] text-white rounded-xs">
-                      Special Offer
-                    </span>
-                  )}
                 </div>
               </div>
 
-              <div className="text-xs text-neutral-600 space-y-1 py-2 border-y border-[#E8E4DD]">
-                <div><strong className="text-neutral-800">Fabric:</strong> {product.fabric}</div>
-                <div><strong className="text-neutral-800">Pieces:</strong> {product.pieces}</div>
+              <div className="text-xs text-[#6B7280] space-y-1 py-3 border-y border-[#E6E3DA]">
+                <div><strong className="text-[#0B0B0B]">Fabric:</strong> {product.fabric}</div>
+                <div><strong className="text-[#0B0B0B]">Pieces:</strong> {product.pieces}</div>
               </div>
 
-              {/* Sizes Selection & Size Guide */}
-              <div>
-                <div className="flex items-center justify-between text-xs font-medium text-neutral-700 mb-2">
-                  <span>Available Sizes: <strong className="text-[#173D32]">{selectedSize || 'Choose size'}</strong></span>
-                  <button
-                    type="button"
-                    onClick={() => setIsSizeGuideOpen(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#173D32] hover:text-[#C6A36A] underline underline-offset-2 transition-colors cursor-pointer"
-                  >
-                    <Ruler className="w-3 h-3" />
-                    <span>Size Guide</span>
-                  </button>
-                </div>
-                {validationError && (
-                  <div className="text-[#B42318] font-semibold text-xs mb-2">{validationError}</div>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {product.availableSizes.map((size) => (
-                    <button
-                      key={size}
-                      onClick={() => {
-                        setSelectedSize(size);
-                        setValidationError('');
-                      }}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-all ${
-                        selectedSize === size
-                          ? 'border-[#173D32] bg-[#173D32] text-white shadow-xs'
-                          : 'border-[#E8E4DD] bg-white text-neutral-700 hover:border-neutral-400'
-                      }`}
-                    >
-                      {size}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Color Selection if available */}
+              {/* Color swatches */}
               {product.availableColors.length > 0 && (
                 <div>
-                  <div className="text-xs font-medium text-neutral-700 mb-2">
-                    Color: <span className="font-semibold text-neutral-900">{selectedColor}</span>
+                  <div className="text-xs text-[#6B7280] mb-2">
+                    Color: <span className="font-semibold text-[#0B0B0B]">{selectedColor}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {product.availableColors.map((color) => (
+                    {product.availableColors.map((color) => {
+                      const hex = getColorHex(color);
+                      const light = isLightColor(hex);
+                      const active = selectedColor === color;
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => handleSelectColor(color)}
+                          aria-pressed={active}
+                          className={`inline-flex items-center gap-2 px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#064E3B] bg-[#F8F7F2] font-semibold text-[#064E3B]'
+                              : 'border-[#E6E3DA] text-[#0B0B0B] hover:border-[#064E3B]/60'
+                          }`}
+                        >
+                          <span
+                            className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                              light ? 'border border-[#0B0B0B]/25' : ''
+                            }`}
+                            style={{ backgroundColor: hex }}
+                          />
+                          <span>{color}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sizes */}
+              {product.availableSizes.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between text-xs text-[#6B7280] mb-2">
+                    <span>Size: <strong className="text-[#064E3B]">{selectedSize || 'Choose'}</strong></span>
+                    <button
+                      type="button"
+                      onClick={() => setIsSizeGuideOpen(true)}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#064E3B] hover:text-[#C5A45A] underline cursor-pointer"
+                    >
+                      <Ruler className="w-3 h-3" />
+                      <span>Size Guide</span>
+                    </button>
+                  </div>
+                  {validationError && (
+                    <div role="alert" className="text-[#9B1C1C] font-medium text-xs mb-2">
+                      {validationError}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {product.availableSizes.map((size) => (
                       <button
-                        key={color}
-                        onClick={() => setSelectedColor(color)}
-                        className={`px-3 py-1 text-xs rounded-md border transition-all ${
-                          selectedColor === color
-                            ? 'border-[#173D32] bg-[#F8F6F2] font-semibold text-[#173D32]'
-                            : 'border-[#E8E4DD] text-neutral-600 hover:border-neutral-300'
+                        key={size}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSize(size);
+                          setValidationError('');
+                        }}
+                        className={`min-h-[38px] px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
+                          selectedSize === size
+                            ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                            : 'border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B]'
                         }`}
                       >
-                        {color}
+                        {size}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Quantity */}
+              {/* Qty */}
               <div className="flex items-center gap-3">
-                <span className="text-xs font-medium text-neutral-700">Quantity:</span>
-                <div className="flex items-center border border-[#E8E4DD] rounded-md overflow-hidden bg-[#F8F6F2]">
+                <span className="text-xs text-[#6B7280]">Quantity:</span>
+                <div className="flex items-center border border-[#E6E3DA] bg-[#F8F7F2]">
                   <button
+                    type="button"
+                    disabled={quantity <= 1 || isOutOfStock}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="px-2.5 py-1 text-neutral-600 hover:bg-[#E8E4DD] transition-colors"
+                    className="w-9 h-9 text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                    aria-label="Decrease quantity"
                   >
-                    -
+                    −
                   </button>
-                  <span className="px-3 py-1 text-xs font-semibold text-neutral-900 font-mono tabular-nums">
-                    {quantity}
-                  </span>
+                  <span className="w-9 text-center text-xs font-semibold tabular-nums">{quantity}</span>
                   <button
-                    onClick={() => setQuantity((q) => q + 1)}
-                    className="px-2.5 py-1 text-neutral-600 hover:bg-[#E8E4DD] transition-colors"
+                    type="button"
+                    disabled={isOutOfStock || (typeof maxQty === 'number' && quantity >= maxQty)}
+                    onClick={() =>
+                      setQuantity((q) => (typeof maxQty === 'number' ? Math.min(maxQty, q + 1) : q + 1))
+                    }
+                    className="w-9 h-9 text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                    aria-label="Increase quantity"
                   >
                     +
                   </button>
@@ -273,56 +323,57 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="pt-6 mt-6 border-t border-[#E8E4DD] space-y-3">
-              <div className="flex items-center gap-3">
+            <div className="pt-5 mt-5 border-t border-[#E6E3DA] space-y-2.5">
+              <div className="flex items-center gap-2.5">
                 <button
+                  type="button"
                   onClick={handleAddToCart}
-                  disabled={justAdded}
-                  className="flex-1 py-3 px-4 bg-[#173D32] hover:bg-[#122e25] text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                  disabled={justAdded || isOutOfStock}
+                  className="flex-1 min-h-[44px] px-4 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {justAdded ? (
                     <>
-                      <Check className="w-4 h-4 text-emerald-400" />
-                      <span>Added to Bag!</span>
+                      <Check className="w-4 h-4 text-[#D4AF37]" />
+                      <span>Added to Bag</span>
                     </>
                   ) : (
                     <>
                       <ShoppingBag className="w-4 h-4" />
-                      <span>Add to Bag</span>
+                      <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
                     </>
                   )}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => toggleWishlist(product.id)}
                   aria-label="Toggle Wishlist"
-                  className={`p-3 rounded-lg border transition-colors ${
+                  className={`w-11 h-11 border flex items-center justify-center transition-colors cursor-pointer ${
                     inWishlist
-                      ? 'border-red-200 bg-red-50 text-red-600'
-                      : 'border-[#E8E4DD] text-neutral-600 hover:text-red-600 hover:bg-neutral-50'
+                      ? 'border-[#9B1C1C]/40 bg-red-50 text-[#9B1C1C]'
+                      : 'border-[#E6E3DA] text-[#6B7280] hover:text-[#9B1C1C]'
                   }`}
                 >
-                  <Heart className={`w-5 h-5 ${inWishlist ? 'fill-current' : ''}`} />
+                  <Heart className={`w-4.5 h-4.5 ${inWishlist ? 'fill-current' : ''}`} />
                 </button>
               </div>
 
-              {/* Order on WhatsApp */}
               <button
+                type="button"
                 onClick={handleWhatsAppInquiry}
-                className="w-full py-2.5 px-4 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] border border-[#25D366]/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[42px] px-4 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4 text-[#25D366]" />
-                <span>Quick Inquiry via WhatsApp</span>
+                <MessageCircle className="w-4 h-4" />
+                <span>WhatsApp Inquiry</span>
               </button>
 
-              <div className="text-center">
+              <div className="text-center pt-1">
                 <Link
                   to={`/product/${product.id}`}
                   onClick={onClose}
-                  className="inline-flex items-center gap-1 text-xs text-[#173D32] hover:text-[#C6A36A] font-semibold transition-colors"
+                  className="inline-flex items-center gap-1 text-xs text-[#064E3B] hover:text-[#C5A45A] font-medium"
                 >
-                  <span>View full product details & specifications</span>
+                  <span>View full details</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -331,7 +382,6 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
         </div>
       </div>
 
-      {/* Sizing Measurement Table Modal */}
       <SizeGuideModal
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}

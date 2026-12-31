@@ -4,22 +4,22 @@ import { ArrowLeft } from 'lucide-react';
 
 export const NotFound: React.FC = () => {
   return (
-    <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-white">
-      <div className="font-serif text-6xl sm:text-8xl font-bold text-[#173D32]/20">
+    <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-[#F8F7F2]">
+      <div className="font-serif text-7xl sm:text-8xl font-normal text-[#064E3B]/20 tabular-nums">
         404
       </div>
-      <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-neutral-900 mt-2">
+      <h1 className="font-serif text-3xl text-[#0B0B0B] mt-2">
         Page Not Found
-      </h2>
-      <p className="text-sm text-neutral-600 mt-2 max-w-sm">
+      </h1>
+      <p className="text-sm text-[#777777] mt-2 max-w-sm">
         The page you are looking for does not exist or may have been moved.
       </p>
       <Link
         to="/"
-        className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-[#173D32] hover:bg-[#122e25] text-white rounded-lg text-xs sm:text-sm font-semibold transition-colors"
+        className="mt-7 inline-flex items-center gap-2 px-7 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold uppercase tracking-[0.16em] transition-colors"
       >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Return to Home</span>
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span>Return Home</span>
       </Link>
     </div>
   );

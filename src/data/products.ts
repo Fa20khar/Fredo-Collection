@@ -16,9 +16,14 @@ export interface Product {
   pieces: string;
   availableSizes: string[];
   availableColors: string[];
+  /** Optional mapping of color name to index inside `images`. */
+  colorImages?: Record<string, number>;
   careInstructions: string[];
   inStock: boolean;
   collection: string;
+  sku?: string;
+  stockQuantity?: number;
+  isBestSeller?: boolean;
 }
 
 export const products: Product[] = [
@@ -98,10 +103,10 @@ export const products: Product[] = [
     category: 'unstitched-suits',
     categoryName: 'Unstitched Suits',
     images: [
+      '/images/ladies_essa_unstitched.jpg',
       '/images/ladies_unstitched_textiles.jpg',
       '/images/ladies_mother_care.jpg',
       '/images/ladies_bin_saeed.jpg',
-      '/images/ladies_lawn.jpg',
     ],
     description: "Original Essa Collection — Umang by HR (Art # 3103). Rich unstitched 3-piece ensemble featuring radiant floral and lotus blossoms in gold wheat, magenta purple, and warm botanical leaves, accompanied by coordinating printed dupatta and dyed trousers.",
     fabric: "Premium Combed Lawn & Dhanak Texture with Lotus Blossom Print",
@@ -283,9 +288,9 @@ export const products: Product[] = [
     categoryName: 'Winter Collection',
     images: [
       '/images/gents_wool_shadar.jpg',
-      '/images/gents_shawl.jpg',
+      '/images/gents_wool_shadar_folded.jpg',
       '/images/gents_asli_sona.jpg',
-      '/images/gents_waistcoat.jpg',
+      '/images/gents_shawl.jpg',
     ],
     description: "Authentic Pakistani gents winter wool chadar (shadar). Handwoven from pure lambswool offering supreme warmth, elegant drape, and time-honored Pakistani gentleman heritage. Finished with traditional woven geometric borders in maroon and black, and delicate tassel fringes along both hems. Perfect for chilly winter evenings, weddings, and Jummah prayers.",
     fabric: "100% Pure Warm Lambswool & Pashmina Weave with Handcrafted Tassel Fringe",

@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
-import { Ruler, Truck, RotateCcw, MessageSquare, Phone, Mail, ShieldCheck, ChevronRight, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Ruler, Truck, RotateCcw, MessageCircle, Mail } from 'lucide-react';
 import { FAQSection } from '../components/FAQSection';
 import { SizeGuideModal } from '../components/SizeGuideModal';
-import { storeConfig } from '../data/config';
+import { useStore } from '../context/StoreContext';
 import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
+import { formatPKR } from '../utils/currency';
 
 export const Support: React.FC = () => {
+  const { config } = useStore();
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [sizeGuideGender, setSizeGuideGender] = useState<'ladies' | 'gents'>('ladies');
+
+  useEffect(() => {
+    document.title = `Support & FAQs | ${config.brandName}`;
+  }, [config.brandName]);
 
   const openSizeGuide = (gender: 'ladies' | 'gents') => {
     setSizeGuideGender(gender);
@@ -16,189 +22,152 @@ export const Support: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Header Banner */}
-      <div className="bg-[#173D32] text-white py-14 sm:py-20 text-center relative overflow-hidden">
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <span className="text-xs font-semibold uppercase tracking-widest text-[#C6A36A]">
-            Fredo's Collection Help Desk
-          </span>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium mt-1">
-            Customer Support & Sizing Guides
+      <div className="bg-[#022C22] text-white py-16 sm:py-20 text-center border-b border-[#D4AF37]/25">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
+            {config.brandName} Client Care
+          </p>
+          <h1 className="font-serif text-3xl sm:text-5xl font-normal mt-2">
+            Support &amp; Sizing Guides
           </h1>
-          <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl mx-auto">
-            Everything you need for confident shopping: accurate clothing dimensions, nationwide delivery timelines, hassle-free exchange policies, and direct assistance.
+          <p className="text-sm sm:text-base text-white/75 mt-3 max-w-2xl mx-auto">
+            Standard Pakistani sizing charts, nationwide delivery details, and exchange guidance.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button
-              onClick={() => openSizeGuide('ladies')}
-              className="px-5 py-2.5 rounded-lg bg-[#C6A36A] hover:bg-[#d6b782] text-neutral-900 text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              type="button"
+              onClick={() => openSizeGuide('gents')}
+              className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#C5A45A] text-[#022C22] text-xs font-semibold uppercase tracking-[0.14em] flex items-center gap-2 cursor-pointer"
             >
               <Ruler className="w-4 h-4" />
-              <span>Ladies Size Chart</span>
+              <span>Men&apos;s Size Chart</span>
             </button>
             <button
-              onClick={() => openSizeGuide('gents')}
-              className="px-5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold flex items-center gap-2 backdrop-blur-xs transition-colors cursor-pointer"
+              type="button"
+              onClick={() => openSizeGuide('ladies')}
+              className="px-5 py-2.5 border border-white/50 hover:border-[#D4AF37] text-white text-xs font-semibold uppercase tracking-[0.14em] flex items-center gap-2 cursor-pointer"
             >
               <Ruler className="w-4 h-4" />
-              <span>Gents Size Chart</span>
+              <span>Women&apos;s Size Chart</span>
             </button>
-            <a
-              href="#faqs-content"
-              className="px-5 py-2.5 rounded-lg bg-white text-[#173D32] hover:bg-neutral-100 text-xs font-semibold transition-colors"
-            >
-              <span>Browse All FAQs ↓</span>
-            </a>
           </div>
         </div>
       </div>
 
-      {/* 3 Pillars Overview: Sizing, Delivery, Exchanges */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-          {/* Pillar 1: Sizing Confidence */}
-          <div className="p-6 sm:p-8 bg-[#F8F6F2] rounded-2xl border border-[#E8E4DD] flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-[#173D32] text-white flex items-center justify-center">
-                <Ruler className="w-6 h-6 text-[#C6A36A]" />
-              </div>
-              <h3 className="font-serif text-xl font-semibold text-neutral-900">
-                Sizing & Tailoring Guide
-              </h3>
-              <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-                Standard Pakistani ready-to-wear sizing in inches and centimeters, plus cut lengths for 3-piece unstitched fabrics.
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          <div className="p-7 bg-[#F8F7F2] border border-[#E6E3DA] flex flex-col justify-between">
+            <div className="space-y-3">
+              <Ruler className="w-5 h-5 text-[#C5A45A] stroke-[1.6]" />
+              <h3 className="font-serif text-2xl text-[#0B0B0B]">Sizing &amp; Fit</h3>
+              <p className="text-sm text-[#777777] leading-relaxed">
+                Standard Pakistani stitched measurements and unstitched yardage specifications.
               </p>
-              <ul className="text-xs text-neutral-700 space-y-1.5 list-disc list-inside">
-                <li>Ladies: Small, Medium, Large, Extra Large</li>
-                <li>Gents: Chest 38 to 44 with collar sizes</li>
-                <li>Unstitched: 3.0m shirt, 2.5m trouser, 4.5m gents</li>
-              </ul>
             </div>
-
-            <div className="pt-6 mt-6 border-t border-[#E8E4DD] flex gap-2">
+            <div className="pt-6 mt-6 border-t border-[#E6E3DA] flex gap-2">
               <button
-                onClick={() => openSizeGuide('ladies')}
-                className="flex-1 py-2 px-3 text-center text-xs font-semibold rounded-lg bg-[#173D32] text-white hover:bg-[#122e25] transition-colors cursor-pointer"
-              >
-                Ladies Chart
-              </button>
-              <button
+                type="button"
                 onClick={() => openSizeGuide('gents')}
-                className="flex-1 py-2 px-3 text-center text-xs font-semibold rounded-lg border border-[#E8E4DD] bg-white text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
+                className="flex-1 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] bg-[#064E3B] text-white hover:bg-[#022C22] cursor-pointer"
               >
-                Gents Chart
+                Men
+              </button>
+              <button
+                type="button"
+                onClick={() => openSizeGuide('ladies')}
+                className="flex-1 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] border border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B] cursor-pointer"
+              >
+                Women
               </button>
             </div>
           </div>
 
-          {/* Pillar 2: Delivery & Shipping */}
-          <div className="p-6 sm:p-8 bg-[#F8F6F2] rounded-2xl border border-[#E8E4DD] flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-[#173D32] text-white flex items-center justify-center">
-                <Truck className="w-6 h-6 text-[#C6A36A]" />
-              </div>
-              <h3 className="font-serif text-xl font-semibold text-neutral-900">
-                Nationwide Delivery
-              </h3>
-              <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-                Reliable express courier service across Pakistan via TCS, Leopards Courier, and Trax with online tracking.
-              </p>
-              <ul className="text-xs text-neutral-700 space-y-1.5 list-disc list-inside">
-                <li>3–5 days: Lahore, Karachi, Islamabad, Pindi</li>
-                <li>4–6 days: Regional cities & towns</li>
-                <li>Flat Rs. 250 (FREE on orders over Rs. 6,000)</li>
-                <li>Cash on Delivery (COD) available</li>
+          <div className="p-7 bg-[#F8F7F2] border border-[#E6E3DA] flex flex-col justify-between">
+            <div className="space-y-3">
+              <Truck className="w-5 h-5 text-[#C5A45A] stroke-[1.6]" />
+              <h3 className="font-serif text-2xl text-[#0B0B0B]">Pakistan Delivery</h3>
+              <ul className="text-sm text-[#777777] space-y-1.5">
+                <li>{config.deliveryEstimatedDays}</li>
+                <li>Default fee: {formatPKR(config.estimatedDeliveryFee)}</li>
+                <li>Free above {formatPKR(config.freeDeliveryThreshold)}</li>
+                <li>Cash on Delivery (COD) nationwide</li>
               </ul>
             </div>
-
-            <div className="pt-6 mt-6 border-t border-[#E8E4DD]">
+            <div className="pt-6 mt-6 border-t border-[#E6E3DA]">
               <a
-                href={generateSupportWhatsAppUrl('Salam! I want to check delivery status for my order.')}
+                href={generateSupportWhatsAppUrl(
+                  `Salam ${config.brandName}! I would like to check delivery information for my order.`,
+                  config.whatsappNumber
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2 px-3 text-center text-xs font-semibold rounded-lg bg-[#25D366] text-white hover:bg-[#20ba59] inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-2.5 text-center text-xs font-semibold uppercase tracking-[0.12em] bg-[#064E3B] text-white hover:bg-[#022C22] inline-flex items-center justify-center gap-2"
               >
-                <MessageSquare className="w-3.5 h-3.5 fill-current" />
-                <span>Track via WhatsApp</span>
+                <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Inquire on WhatsApp</span>
               </a>
             </div>
           </div>
 
-          {/* Pillar 3: 7-Day Exchange Policy */}
-          <div className="p-6 sm:p-8 bg-[#F8F6F2] rounded-2xl border border-[#E8E4DD] flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-[#173D32] text-white flex items-center justify-center">
-                <RotateCcw className="w-6 h-6 text-[#C6A36A]" />
-              </div>
-              <h3 className="font-serif text-xl font-semibold text-neutral-900">
-                7-Day Easy Exchange
-              </h3>
-              <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-                Customer satisfaction is our highest priority. If an outfit does not fit as expected or has a defect, exchange it seamlessly.
+          <div className="p-7 bg-[#F8F7F2] border border-[#E6E3DA] flex flex-col justify-between">
+            <div className="space-y-3">
+              <RotateCcw className="w-5 h-5 text-[#C5A45A] stroke-[1.6]" />
+              <h3 className="font-serif text-2xl text-[#0B0B0B]">7-Day Exchange</h3>
+              <p className="text-sm text-[#777777] leading-relaxed">
+                Unworn, unwashed pieces with original tags intact may be exchanged within 7 calendar days of delivery.
               </p>
-              <ul className="text-xs text-neutral-700 space-y-1.5 list-disc list-inside">
-                <li>7 calendar days from delivery date</li>
-                <li>Unwashed, unworn, original tags attached</li>
-                <li>WhatsApp proof photos for swift approval</li>
-                <li>Doorstep replacement service available</li>
-              </ul>
             </div>
-
-            <div className="pt-6 mt-6 border-t border-[#E8E4DD]">
+            <div className="pt-6 mt-6 border-t border-[#E6E3DA]">
               <a
-                href={generateSupportWhatsAppUrl('Salam! I need to request an exchange for an item.')}
+                href={generateSupportWhatsAppUrl(
+                  `Salam ${config.brandName}! I need to request an exchange.`,
+                  config.whatsappNumber
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2 px-3 text-center text-xs font-semibold rounded-lg border border-[#E8E4DD] bg-white text-neutral-800 hover:bg-neutral-50 inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-2.5 text-center text-xs font-semibold uppercase tracking-[0.12em] border border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B] block"
               >
-                <span>Initiate Exchange Request →</span>
+                Request Exchange
               </a>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Embedded Comprehensive FAQs Section */}
-      <div id="faqs-content" className="border-t border-[#E8E4DD]">
+      <div id="faqs-content" className="border-t border-[#E6E3DA]">
         <FAQSection />
       </div>
 
-      {/* Contact Support Channels Box */}
-      <div className="border-t border-[#E8E4DD] bg-[#F8F6F2] py-14">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <span className="text-xs font-semibold uppercase tracking-widest text-[#C6A36A]">
-            Human Assistance
-          </span>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-neutral-900">
-            Still Have Questions? We're Here to Help
-          </h2>
-          <p className="text-xs sm:text-sm text-neutral-600 max-w-lg mx-auto">
-            Our fashion stylists and order support team are active daily on WhatsApp and email to assist you.
+      <div className="border-t border-[#E6E3DA] bg-[#F8F7F2] py-14">
+        <div className="max-w-4xl mx-auto px-4 text-center space-y-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C5A45A]">
+            Direct Assistance
           </p>
-
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
+          <h2 className="font-serif text-3xl font-normal text-[#0B0B0B]">
+            Need Further Help?
+          </h2>
+          <div className="pt-3 flex flex-wrap items-center justify-center gap-4">
             <a
-              href={generateSupportWhatsAppUrl()}
+              href={generateSupportWhatsAppUrl(undefined, config.whatsappNumber)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-6 py-3 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors"
+              className="px-6 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold uppercase tracking-[0.14em] flex items-center gap-2"
             >
-              <MessageSquare className="w-4 h-4 fill-current" />
-              <span>WhatsApp: {storeConfig.phoneDisplay}</span>
+              <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
+              <span>WhatsApp: {config.allPhonesDisplay}</span>
             </a>
             <a
-              href={`mailto:${storeConfig.email}`}
-              className="px-6 py-3 bg-[#173D32] hover:bg-[#122e25] text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors"
+              href={`mailto:${config.email}`}
+              className="px-6 py-3 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B] hover:text-white text-xs font-semibold uppercase tracking-[0.14em] flex items-center gap-2 transition-colors"
             >
-              <Mail className="w-4 h-4 text-[#C6A36A]" />
-              <span>Email: {storeConfig.email}</span>
+              <Mail className="w-4 h-4" />
+              <span>{config.email}</span>
             </a>
           </div>
         </div>
       </div>
 
-      {/* Modal instance */}
       <SizeGuideModal
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}

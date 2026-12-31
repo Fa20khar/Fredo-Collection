@@ -1,11 +1,6 @@
 /**
- * Central Fashion Image Assets with Primary Public Paths and Verified Fallbacks
- * Represents real Fredo's Collection inventory:
- * - Gents Handcrafted Pure Wool Shadar (Chadar Shawl)
- * - J. Asli Sona Gents Textured Kurta Shalwar
- * - Bin Saeed Premium Collection Vol-213 Dhanak Embroidered Suit with Velvet Palachi Shawl
- * - Mother Care 3-Piece Unstitched Printed Dhanak Suit with Dupatta
- * - Luxury Unstitched Floral & Chunri Printed Textiles
+ * Central Fashion Image Assets for VELMORA
+ * Preserves all existing authentic product photography alongside VELMORA campaign visuals.
  */
 
 export interface FashionImageAsset {
@@ -15,94 +10,64 @@ export interface FashionImageAsset {
 }
 
 export const imageAssets = {
-  // Hero Banner
-  hero: {
-    src: '/images/hero.jpg',
-    fallback: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=80',
-    alt: "Fredo's Collection Pakistani Haute Couture & Festive Attire",
+  logo: {
+    src: '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png',
+    fallback: '/images/velmora_logo.jpg',
+    alt: 'VELMORA — Wear Your Elegance',
   },
-
-  // Real Gents Handcrafted Pure Wool Shadar (Chadar Shawl)
+  hero: {
+    src: '/images/velmora_hero.jpg',
+    fallback: '/images/hero.jpg',
+    alt: 'VELMORA Men and Women Editorial Fashion Campaign',
+  },
+  atelier: {
+    src: '/images/velmora_atelier.jpg',
+    fallback: '/images/velmora_hero.jpg',
+    alt: 'VELMORA Craftsmanship Atelier with Emerald Velvet and Gold Silk',
+  },
   gentsWoolShadar: {
     src: '/images/gents_wool_shadar.jpg',
-    fallback: 'https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?auto=format&fit=crop&w=1000&q=80',
-    alt: "Men's Handcrafted Pure Wool Chadar Shadar with Traditional Fringe & Embroidered Border",
+    fallback: '/images/gents_asli_sona.jpg',
+    alt: "Men's Handcrafted Pure Wool Chadar Shadar with Traditional Fringe & Woven Border",
   },
-
-  // Real Gents J. Asli Sona Kurta Shalwar
+  gentsWoolShadarFolded: {
+    src: '/images/gents_wool_shadar_folded.jpg',
+    fallback: '/images/gents_wool_shadar.jpg',
+    alt: 'Pure Wool Gents Chadar Shadar Folded Off-White and Jet Black with Tassels',
+  },
   gentsAsliSona: {
     src: '/images/gents_asli_sona.jpg',
-    fallback: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80',
+    fallback: '/images/gents_kurta.jpg',
     alt: "J. Asli Sona Men's Forest Green Textured Kurta Shalwar Suit",
   },
-
-  // Real Ladies Bin Saeed Vol-213 Embroidered Dhanak Suit with Velvet Palachi Shawl
   ladiesBinSaeed: {
     src: '/images/ladies_bin_saeed.jpg',
-    fallback: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1000&q=80',
-    alt: "Bin Saeed Vol-213 Luxury Embroidered Dhanak Suit with Velvet Palachi Shawl",
+    fallback: '/images/ladies_embroidered.jpg',
+    alt: 'Bin Saeed Vol-213 Dyed Dhanak Embroidered Suit with Velvet Palachi Shawl',
   },
-
-  // Real Ladies Mother Care 3-Piece Printed Dhanak Suit
   ladiesMotherCare: {
     src: '/images/ladies_mother_care.jpg',
-    fallback: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1000&q=80',
-    alt: "Mother Care 3-Piece Unstitched Printed Dhanak Suit with Printed Dupatta",
+    fallback: '/images/ladies_lawn.jpg',
+    alt: 'Mother Care 3-Piece Printed Dhanak Unstitched Suit with Matching Dupatta',
   },
-
-  // Real Luxury Unstitched Floral & Chunri Printed Textiles
   ladiesUnstitchedTextiles: {
     src: '/images/ladies_unstitched_textiles.jpg',
-    fallback: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1000&q=80',
-    alt: "Fredo's Collection Unstitched 3-Piece Printed Lawn & Chunri Fabric Rolls",
+    fallback: '/images/ladies_essa_unstitched.jpg',
+    alt: 'VELMORA Unstitched 3-Piece Printed Lawn & Chunri Fabric Rolls',
   },
-
-  // Ladies Embroidered Suits (Dhanak / Chiffon)
-  ladiesEmbroidered: {
-    src: '/images/ladies_bin_saeed.jpg',
-    fallback: '/images/ladies_embroidered.jpg',
-    alt: "Women's Embroidered Dhanak Suit with Palachi Velvet Shawl",
+  ladiesEssaUnstitched: {
+    src: '/images/ladies_essa_unstitched.jpg',
+    fallback: '/images/ladies_unstitched_textiles.jpg',
+    alt: 'Essa Collection Umang 3-Piece Unstitched Suit (Art # 3103)',
   },
-
-  // Ladies Printed Lawn & Unstitched Suits
-  ladiesLawn: {
-    src: '/images/ladies_mother_care.jpg',
-    fallback: '/images/ladies_lawn.jpg',
-    alt: "Women's Premium Dhanak & Lawn 3-Piece Unstitched Suit",
+  ladiesVelvetShawl: {
+    src: '/images/ladies_velvet.jpg',
+    fallback: '/images/ladies_bin_saeed.jpg',
+    alt: 'Royal Micro Velvet Palachi Shawl with Embroidered Border',
   },
-
-  // Ladies Velvet & Pashmina Shawls
-  ladiesVelvet: {
-    src: '/images/ladies_bin_saeed.jpg',
-    fallback: '/images/ladies_velvet.jpg',
-    alt: "Royal Micro Velvet Palachi Shawl with Embroidered Motif",
-  },
-
-  // Gents Kurta Shalwar (Asli Sona Green / Textured Cotton)
-  gentsKurta: {
-    src: '/images/gents_asli_sona.jpg',
-    fallback: '/images/gents_kurta.jpg',
-    alt: "J. Asli Sona Men's Classic Textured Kurta Shalwar",
-  },
-
-  // Gents Tailored Waistcoat
   gentsWaistcoat: {
     src: '/images/gents_waistcoat.jpg',
-    fallback: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1000&q=80',
-    alt: "Men's Premium Raw Silk Charcoal Waistcoat",
-  },
-
-  // Gents Casual Cotton Kurta
-  gentsCotton: {
-    src: '/images/gents_cotton.jpg',
-    fallback: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=1000&q=80',
-    alt: "Men's Egyptian Cotton Casual Kurta",
-  },
-
-  // Gents Kashmiri Wool Pashmina Shawl / Shadar
-  gentsShawl: {
-    src: '/images/gents_wool_shadar.jpg',
-    fallback: '/images/gents_shawl.jpg',
-    alt: "Men's Handcrafted Kashmiri Pure Wool Chadar Shadar",
+    fallback: '/images/gents_asli_sona.jpg',
+    alt: "Men's Premium Raw Silk Waistcoat",
   },
 };

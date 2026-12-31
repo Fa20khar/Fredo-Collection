@@ -1,64 +1,43 @@
-# Tasks & Implementation Tracker — Fredo's Collection
+# Tasks & Implementation Tracker — VELMORA
 
-## Completed Milestones (v1.0.0 Frontend Release)
+## Completed Milestones
 
-- [x] **Project Setup & Dependencies**
-  - [x] Configure Vite, React 19, TypeScript, Tailwind CSS with design tokens.
-  - [x] Integrate Lucide React icons & Google Fonts (Playfair Display, Plus Jakarta Sans).
-  - [x] Install `react-router-dom` and configure client-side navigation.
+- [x] **Core Application Rebrand to VELMORA**
+  - [x] Replaced brand identity with **VELMORA** (`WEAR YOUR ELEGANCE.`), `BrandLogo.tsx` V-monogram wordmark, and VELMORA campaign imagery (`velmora_logo.jpg`, `velmora_hero.jpg`, `velmora_atelier.jpg`).
+  - [x] Applied official palette in `src/index.css`: Emerald `#064E3B`, Deep Emerald `#022C22`, Champagne Gold `#D4AF37`, Soft Gold `#C5A45A`, Luxury Black `#0B0B0B`, Off White `#F8F7F2`, White `#FFFFFF`, Muted Gray `#777777`.
+  - [x] Updated typography to `Playfair Display`, `Cormorant Garamond`, and `Manrope`.
+  - [x] Updated contact details (`03420617217`, `03230876011`, `realfakharzaman9@gmail.com`) and newsletter voucher code (`VELMORA10`).
+  - [x] Updated `index.html`, favicons (`favicon.svg`, `favicon.jpg`), and `@media print` invoice styling.
 
-- [x] **Data Layer (`src/data/`)**
-  - [x] `config.ts`: Brand name, WhatsApp `03051367640`, email, announcements, delivery parameters.
-  - [x] `categories.ts`: 6 Ladies categories & 6 Gents categories with imagery.
-  - [x] `collections.ts`: 6 Curated themed collections.
-  - [x] `products.ts`: 12 Sample Pakistani garments with pricing, sizing, fabrics, care instructions.
+- [x] **Pakistan Market Adaptation**
+  - [x] `src/utils/pakistan.ts`: All 7 provinces/territories, major cities plus custom city entry, and `03XXXXXXXXX` / `+923XXXXXXXXX` phone validation.
+  - [x] `src/data/config.ts`: PKR configuration, free shipping over `Rs. 6,000`, city-specific shipping rate support, COD primary, Bank Transfer manual verification, JazzCash/Easypaisa honestly disabled.
+  - [x] `OrderConfirmation.tsx`: Unique `VLM-YYYY-...` order numbers, printable PKR invoice, and WhatsApp order confirmation link.
 
-- [x] **State Management & Utilities**
-  - [x] `CartContext`: Quantity stepper, subtotal, shipping threshold (Rs. 6,000), `localStorage` persistence.
-  - [x] `WishlistContext`: Product favoriting with `localStorage` persistence.
-  - [x] `LanguageContext`: English / Urdu locale toggle.
-  - [x] `currency.ts`: Standard Pakistani Rupee formatting (`Rs. X,XXX`).
-  - [x] `whatsapp.ts`: `wa.me/923051367640` URL generator for order messages and product inquiries.
+- [x] **Storefront, Catalog & Management Features**
+  - [x] 12 real ladies' and gents' garments with authentic photography under `public/images/`.
+  - [x] `ProductGallery.tsx` hover-to-zoom magnification lens and fullscreen lightbox.
+  - [x] Search modal, filters, sorting, wishlist, quick view modal, size guide (in/cm), searchable FAQs, English/Urdu (`RTL`) toggle, and floating/contextual WhatsApp links.
+  - [x] `StoreContext.tsx` & `Admin.tsx`: Local products CRUD & reset, orders management with manual courier tracking IDs, customer history, settings editor, and sales reports.
+  - [x] Legacy `fredos_*` `localStorage` read fallbacks preserved for returning customers.
 
-- [x] **Core UI Components**
-  - [x] `AnnouncementBar`: Sticky top ribbon with phone and language toggle.
-  - [x] `Navbar`: Top bar contract with wordmark, search, wishlist badge, cart bag drawer toggle, mobile drawer.
-  - [x] `SearchModal`: Real-time keyword search across products and fabrics.
-  - [x] `Hero`: Editorial fashion banner with contrast scrim and dual CTAs.
-  - [x] `ShopByCategory`: Gender toggle with cards linking to filtered collections.
-  - [x] `FeaturedCollections`: Editorial showcase of curated themes.
-  - [x] `ProductCard`: High-fidelity card with hover actions, badges, wishlist toggle.
-  - [x] `QuickViewModal`: Modal for immediate size selection, specifications, and WhatsApp ordering.
-  - [x] `CartDrawer`: Slide-over panel with free delivery progress bar.
-  - [x] `WhatsAppOrderModal`: Delivery address checkout form with dynamic WhatsApp message compilation.
-  - [x] `WhatsAppFloatingButton`: Fixed support button with helpful tooltip.
-  - [x] `NewsletterSection`: Frontend email demonstration form.
-  - [x] `FAQSection`: Interactive categorized FAQ accordion with live search, measurement tables (Ladies & Gents size charts), delivery timelines, and 7-day exchange policies.
-  - [x] `Footer`: 4 columns with brand story, links, contact, and FAQ/Shipping/Returns dialogs.
+- [x] **Step 1: Documentation Cleanup & Code/Asset Audit**
+  - [x] Updated `README.md`, `ARCHITECTURE.md`, `DESIGN.md`, `PRD.md`, `RULES.md`, `TASKS.md`, and `MEMORY.md` to match VELMORA and the actual codebase.
+  - [x] Audited `src/components/ProductGrid.tsx`: confirmed **unused** (0 imports in `src/`); retained pending confirmation.
+  - [x] Audited all 28 files in `public/images/`: 18 referenced, **10 unreferenced** (`fredos_logo.jpg`, `logo.png`, and 8 timestamped legacy images); none deleted pending confirmation.
 
-- [x] **Pages & Routing**
-  - [x] `Home.tsx`: Complete storefront landing page.
-  - [x] `Shop.tsx`: Dedicated shop with department, category, price slider, size, and sort filters.
-  - [x] `ProductDetails.tsx`: Product image gallery, size validation, care tabs, related outfits.
-  - [x] `CartPage.tsx`: Full cart page with direct checkout form.
-  - [x] `WishlistPage.tsx`: Saved outfits grid with size selection modal.
-  - [x] `About.tsx`: Brand story, Pakistani craft philosophy, pillars.
-  - [x] `Contact.tsx`: Direct lines, WhatsApp launcher, contact form.
-  - [x] `NotFound.tsx`: 404 error page.
+- [x] **Step 2: Production Domain Preparation (`https://velmora.pk`)**
+  - [x] Audited all domain references (zero remaining `fredo-collection` / `vercel.app` references in code or public assets).
+  - [x] Verified `public/sitemap.xml` uses `https://velmora.pk` for all 7 public routes.
+  - [x] Updated `public/robots.txt` to absolute `Sitemap: https://velmora.pk/sitemap.xml` and disallowed `/wishlist` and `/order-confirmation/`.
+  - [x] Added `<link rel="canonical">`, `og:url`, absolute `og:image`/`twitter:image`, and JSON-LD `url`/`telephone`/`email` in `index.html`.
+  - [x] Synced canonical URL and `og:url` dynamically on SPA route changes in `src/components/ScrollToTop.tsx`.
 
-- [x] **Storefront UX Enhancements**
-  - [x] `SizeGuideModal`: Comprehensive ladies' and gents' measurement guide with inches/cm toggle, chest, length, and sleeve measurements (accessible from PDP, QuickViewModal, and Footer).
-  - [x] **Product Sorting**: Multi-criteria catalog sorting (Featured, Newest Drops, Price: Low to High, Price: High to Low, Highest Discount %, A-Z, Z-A) with one-click quick sort pills.
-  - [x] **Home Fresh Arrivals Controls**: Interactive category tabs (All, Ladies, Gents, Sale, New In) and live sorting directly on the homepage showcase.
-  - [x] **VIP Newsletter Signup**: Integrated newsletter system with 10% OFF voucher coupon code (`FREDO10`), clipboard copy, shopping department preferences, and `localStorage` persistence in both `NewsletterSection` and `Footer`.
-  - [x] **High-Resolution Product Gallery Hover-to-Zoom**: Built `ProductGallery` with interactive cursor-tracking magnification lens (2x, 2.6x, 3.2x zoom levels), photo navigation arrows, active thumbnail strip, and full-screen high-resolution lightbox with panning and keyboard shortcuts on `ProductDetails` and `QuickViewModal`.
-  - [x] **Real Store Inventory Imagery**: Integrated authentic stock assets corresponding to the store's physical catalog across all pages:
-    - *Gents Wool Shadar (Chadar Shawl)*: Handcrafted lambswool chadar in natural cream and jet black with traditional geometric woven border stripes & tassel fringes.
-    - *J. Asli Sona Gents Collection*: Deep olive bottle green textured kurta shalwar with mandarin band collar.
-    - *Bin Saeed Vol-213 Luxury Dhanak Collection*: Dyed Dhanak full embroidered front shirts (Mustard Ochre & Burgundy Maroon) with plush Velvet Palachi shawls.
-    - *Mother Care 3-Piece Unstitched Dhanak Collection*: Ivory and peach allover printed shirts and trousers with Dhanak printed dupattas.
-    - *Artisanal Textiles & Unstitched Rolls*: Chunri geometric prints, scarlet sunflower botanicals, and antique teal roses.
-
-## Future Enhancements
-- [ ] Support custom gift packaging selection in cart.
-- [ ] Customer review photo submission gallery.
+## Pending / Next Steps (Awaiting Approval & Details)
+- [ ] Confirm whether to remove unused `src/components/ProductGrid.tsx` and the 10 unreferenced assets in `public/images/`.
+- [ ] Connect `velmora.pk` in Vercel project settings, configure DNS records, verify SSL certificate issuance, and submit `https://velmora.pk/sitemap.xml` in Google Search Console.
+- [ ] Replace placeholder Bank Transfer details (`bankName`, `accountTitle`, `accountNumber`, `iban`) and add social media URLs.
+- [ ] Configure city-specific shipping rates if required.
+- [ ] Add persistent backend database & authentication to protect `/admin` and sync orders across devices.
+- [ ] Enable JazzCash / Easypaisa or courier APIs only after live merchant credentials are provided.
+- [ ] Optional manual update of `metadata.json` (`"name"`) outside AI Studio if desired.

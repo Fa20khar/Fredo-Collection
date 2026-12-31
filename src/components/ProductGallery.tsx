@@ -6,15 +6,16 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-  Sparkles,
-  RotateCw,
 } from 'lucide-react';
 
 interface ProductGalleryProps {
   images: string[];
   productName: string;
   onSale?: boolean;
+  discountPercent?: number;
   gender?: 'ladies' | 'gents';
+  activeIndex?: number;
+  onIndexChange?: (index: number) => void;
   className?: string;
 }
 
@@ -22,13 +23,16 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   images,
   productName,
   onSale = false,
+  discountPercent,
   gender = 'ladies',
+  activeIndex,
+  onIndexChange,
   className = '',
 }) => {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [internalIndex, setInternalIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
-  const [zoomScale, setZoomScale] = useState(2.4); // 2.4x high-res inspection
+  const [zoomScale, setZoomScale] = useState(2.4);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
   const [fullscreenZoom, setFullscreenZoom] = useState(1);
   const [fullscreenPan, setFullscreenPan] = useState({ x: 0, y: 0 });
@@ -36,20 +40,30 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const imageList = images.length > 0 ? images : [
+  const fallbackUrl =
     gender === 'ladies'
       ? '/images/ladies_bin_saeed.jpg'
-      : '/images/gents_wool_shadar.jpg',
-  ];
+      : '/images/gents_wool_shadar.jpg';
+
+  const imageList = images.length > 0 ? images : [fallbackUrl];
+  const selectedIndex =
+    typeof activeIndex === 'number' && activeIndex >= 0 && activeIndex < imageList.length
+      ? activeIndex
+      : internalIndex;
+
+  const setSelectedIndex = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === 'function' ? next(selectedIndex) : next;
+    const bounded = ((resolved % imageList.length) + imageList.length) % imageList.length;
+    setInternalIndex(bounded);
+    onIndexChange?.(bounded);
+  };
 
   const currentImage = imageList[selectedIndex] || imageList[0];
 
-  // Reset selected image when images prop changes
   useEffect(() => {
-    setSelectedIndex(0);
+    setInternalIndex(0);
   }, [images]);
 
-  // Handle keyboard navigation for fullscreen modal
   useEffect(() => {
     if (!isFullscreenOpen) return;
 
@@ -57,21 +71,25 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       if (e.key === 'Escape') {
         setIsFullscreenOpen(false);
       } else if (e.key === 'ArrowRight') {
-        setSelectedIndex((prev) => (prev + 1) % imageList.length);
+        setSelectedIndex((prev) => prev + 1);
         setFullscreenZoom(1);
         setFullscreenPan({ x: 0, y: 0 });
       } else if (e.key === 'ArrowLeft') {
-        setSelectedIndex((prev) => (prev - 1 + imageList.length) % imageList.length);
+        setSelectedIndex((prev) => prev - 1);
         setFullscreenZoom(1);
         setFullscreenPan({ x: 0, y: 0 });
       }
     };
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isFullscreenOpen, imageList.length]);
 
-  // Calculate mouse position relative to image container for hover-to-zoom
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
@@ -80,22 +98,18 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     setZoomPos({ x, y });
   };
 
-  const handleMouseEnter = () => {
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-  };
-
   const handlePrevImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setSelectedIndex((prev) => (prev - 1 + imageList.length) % imageList.length);
+    setSelectedIndex((prev) => prev - 1);
+    setFullscreenZoom(1);
+    setFullscreenPan({ x: 0, y: 0 });
   };
 
   const handleNextImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setSelectedIndex((prev) => (prev + 1) % imageList.length);
+    setSelectedIndex((prev) => prev + 1);
+    setFullscreenZoom(1);
+    setFullscreenPan({ x: 0, y: 0 });
   };
 
   const openFullscreen = (e?: React.MouseEvent) => {
@@ -105,7 +119,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     setFullscreenPan({ x: 0, y: 0 });
   };
 
-  // Fullscreen pan/drag handlers
   const handleFullscreenMouseDown = (e: React.MouseEvent) => {
     if (fullscreenZoom <= 1) return;
     setIsDragging(true);
@@ -120,9 +133,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     });
   };
 
-  const handleFullscreenMouseUp = () => {
-    setIsDragging(false);
-  };
+  const handleFullscreenMouseUp = () => setIsDragging(false);
 
   const toggleFullscreenZoom = () => {
     if (fullscreenZoom === 1) {
@@ -135,26 +146,58 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     }
   };
 
-  const fallbackUrl =
-    gender === 'ladies'
-      ? '/images/ladies_bin_saeed.jpg'
-      : '/images/gents_wool_shadar.jpg';
-
   return (
-    <div className={`space-y-4 ${className}`}>
-      {/* Main Image Stage with Hover-to-Zoom */}
-      <div
-        ref={containerRef}
-        onMouseMove={handleMouseMove}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onClick={openFullscreen}
-        className="group relative aspect-3/4 rounded-xl overflow-hidden bg-[#F8F6F2] border border-[#E8E4DD] shadow-sm select-none cursor-crosshair"
-        title="Hover to magnify fabric detail · Click for full resolution"
-      >
-        {/* Main High-Resolution Image */}
-        <div className="w-full h-full overflow-hidden">
+    <div className={`flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 ${className}`}>
+      {/* Thumbnails: horizontal on mobile, sleek vertical rail on desktop/tablet */}
+      {imageList.length > 1 && (
+        <div
+          className="flex sm:flex-col items-center gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[640px] pb-1 sm:pb-0 sm:pr-0.5 shrink-0"
+          role="tablist"
+          aria-label="Product photos"
+        >
+          {imageList.map((img, idx) => (
+            <button
+              key={`${img}-${idx}`}
+              type="button"
+              role="tab"
+              aria-selected={selectedIndex === idx}
+              onClick={() => setSelectedIndex(idx)}
+              onMouseEnter={() => setSelectedIndex(idx)}
+              className={`relative w-18 h-22 sm:w-20 sm:h-24 overflow-hidden border transition-all shrink-0 bg-[#F8F7F2] cursor-pointer ${
+                selectedIndex === idx
+                  ? 'border-[#064E3B] ring-1 ring-[#064E3B] opacity-100'
+                  : 'border-[#E6E3DA] opacity-70 hover:opacity-100 hover:border-[#064E3B]/60'
+              }`}
+              aria-label={`View photo ${idx + 1} of ${productName}`}
+            >
+              <img
+                src={img}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = fallbackUrl;
+                }}
+                alt={`${productName} thumbnail ${idx + 1}`}
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                className="w-full h-full object-cover object-top"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Main High-Resolution Stage */}
+      <div className="flex-1 min-w-0">
+        <div
+          ref={containerRef}
+          onMouseMove={handleMouseMove}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          onClick={openFullscreen}
+          className="group relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2] border border-[#E6E3DA] select-none cursor-crosshair"
+          title="Hover to magnify fabric detail · Click for full resolution"
+        >
           <img
+            key={currentImage}
             src={currentImage}
             onError={(e) => {
               (e.target as HTMLImageElement).src = fallbackUrl;
@@ -164,206 +207,142 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             style={{
               transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
               transform: isHovered ? `scale(${zoomScale})` : 'scale(1)',
-              transition: isHovered ? 'transform 0.08s ease-out' : 'transform 0.3s ease-out',
+              transition: isHovered ? 'transform 0.08s ease-out' : 'transform 0.25s ease-out',
             }}
             className="w-full h-full object-cover object-top will-change-transform pointer-events-none"
           />
-        </div>
 
-        {/* Sale / Offer Badge */}
-        {onSale && (
-          <div className="absolute top-4 left-4 z-10 pointer-events-none">
-            <span className="text-xs font-semibold px-2.5 py-1 bg-[#B42318] text-white rounded-xs uppercase tracking-wider shadow-xs">
-              Special Offer
-            </span>
-          </div>
-        )}
+          {/* Minimal Sale / Discount Tag */}
+          {onSale && (
+            <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none">
+              <span className="text-[10px] font-semibold px-2.5 py-1 bg-[#9B1C1C] text-white uppercase tracking-[0.16em]">
+                {discountPercent && discountPercent > 0 ? `Save ${discountPercent}%` : 'Sale'}
+              </span>
+            </div>
+          )}
 
-        {/* Interactive Top-Right Action Controls */}
-        <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
-          {/* Zoom Level Switcher (2x / 2.8x) visible on hover */}
-          <div
-            className={`flex items-center gap-1 bg-black/60 backdrop-blur-xs text-white rounded-lg p-1 text-[11px] transition-all duration-200 ${
-              isHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
+          {/* Top-right Zoom Controls + Fullscreen Expand */}
+          <div className="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5">
+            <div
+              className={`hidden sm:flex items-center gap-1 bg-black/70 backdrop-blur-xs text-white p-1 transition-opacity duration-200 ${
+                isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {[2.0, 2.6, 3.2].map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  onClick={() => setZoomScale(level)}
+                  className={`px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer tabular-nums ${
+                    zoomScale === level
+                      ? 'bg-[#D4AF37] text-[#022C22]'
+                      : 'text-neutral-200 hover:text-white'
+                  }`}
+                >
+                  {level}x
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
-              onClick={() => setZoomScale(2.0)}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${
-                zoomScale === 2.0 ? 'bg-[#C6A36A] text-black' : 'text-neutral-300 hover:text-white'
-              }`}
+              onClick={openFullscreen}
+              className="p-2.5 bg-black/65 hover:bg-black/85 text-white backdrop-blur-xs transition-colors cursor-pointer"
+              aria-label="Open fullscreen image viewer"
+              title="Expand to Fullscreen"
             >
-              2x
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoomScale(2.6)}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${
-                zoomScale === 2.6 ? 'bg-[#C6A36A] text-black' : 'text-neutral-300 hover:text-white'
-              }`}
-            >
-              2.6x
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoomScale(3.2)}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${
-                zoomScale === 3.2 ? 'bg-[#C6A36A] text-black' : 'text-neutral-300 hover:text-white'
-              }`}
-            >
-              3.2x
+              <Maximize2 className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Fullscreen Expand Button */}
-          <button
-            type="button"
-            onClick={openFullscreen}
-            className="p-2 rounded-lg bg-black/60 hover:bg-black/85 text-white backdrop-blur-xs transition-colors shadow-xs"
-            aria-label="Expand image to high resolution"
-            title="Expand to Fullscreen"
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
-        </div>
+          {/* Prev / Next arrows */}
+          {imageList.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrevImage}
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/90 hover:bg-white text-[#0B0B0B] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNextImage}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/90 hover:bg-white text-[#0B0B0B] sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </>
+          )}
 
-        {/* Previous / Next Arrow Controls */}
-        {imageList.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={handlePrevImage}
-              className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 hover:bg-white text-neutral-800 shadow-md backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105"
-              aria-label="Previous photo"
+          {/* Bottom hint & counter */}
+          <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+            <div
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium backdrop-blur-xs transition-colors ${
+                isHovered ? 'bg-[#064E3B]/92 text-[#F8F7F2]' : 'bg-black/55 text-white/95'
+              }`}
             >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNextImage}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 hover:bg-white text-neutral-800 shadow-md backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105"
-              aria-label="Next photo"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </>
-        )}
+              <ZoomIn className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span className="hidden sm:inline">
+                {isHovered ? `${zoomScale}x Magnifier · Move to pan` : 'Hover to zoom · Click fullscreen'}
+              </span>
+              <span className="sm:hidden">Tap to view fullscreen</span>
+            </div>
 
-        {/* Bottom Status / Instructions Bar */}
-        <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-          {/* Zoom Instruction Badge */}
-          <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-xs transition-all duration-300 ${
-              isHovered
-                ? 'bg-[#173D32]/90 text-[#F8F6F2] shadow-sm'
-                : 'bg-black/45 text-white/90'
-            }`}
-          >
-            {isHovered ? (
-              <>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C6A36A] animate-ping" />
-                <span>{zoomScale}x Fabric Magnifier · Pan with cursor</span>
-              </>
-            ) : (
-              <>
-                <ZoomIn className="w-3.5 h-3.5 text-[#C6A36A]" />
-                <span className="hidden sm:inline">Hover to zoom fabric detail</span>
-                <span className="sm:hidden">Tap to inspect fabric</span>
-              </>
+            {imageList.length > 1 && (
+              <span className="text-[11px] font-medium bg-black/55 text-white px-2.5 py-1 tabular-nums">
+                {selectedIndex + 1} / {imageList.length}
+              </span>
             )}
           </div>
-
-          {/* Photo Counter Pill */}
-          {imageList.length > 1 && (
-            <span className="text-[11px] font-medium bg-black/55 text-white/90 px-2.5 py-0.5 rounded-md backdrop-blur-xs font-mono">
-              {selectedIndex + 1} / {imageList.length}
-            </span>
-          )}
         </div>
       </div>
 
-      {/* Thumbnails Row */}
-      {imageList.length > 1 && (
-        <div className="flex items-center gap-3 overflow-x-auto pb-1.5 pt-0.5 scrollbar-thin">
-          {imageList.map((img, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setSelectedIndex(idx)}
-              onMouseEnter={() => setSelectedIndex(idx)}
-              className={`relative w-20 h-24 rounded-lg overflow-hidden border-2 transition-all shrink-0 bg-[#F8F6F2] group ${
-                selectedIndex === idx
-                  ? 'border-[#173D32] ring-2 ring-[#173D32]/25 shadow-xs'
-                  : 'border-[#E8E4DD] opacity-75 hover:opacity-100 hover:border-neutral-400'
-              }`}
-              aria-label={`View photo ${idx + 1}`}
-            >
-              <img
-                src={img}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = fallbackUrl;
-                }}
-                alt={`${productName} thumbnail ${idx + 1}`}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-              {selectedIndex === idx && (
-                <div className="absolute inset-0 bg-[#173D32]/10 pointer-events-none" />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* High-Resolution Fullscreen Lightbox Modal */}
+      {/* Fullscreen Lightbox */}
       {isFullscreenOpen && (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-black/95 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex flex-col bg-black/95 backdrop-blur-md"
           onClick={() => setIsFullscreenOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${productName} fullscreen gallery`}
         >
-          {/* Top Header Bar */}
           <div
-            className="flex items-center justify-between px-6 py-4 border-b border-white/10 z-20 text-white"
+            className="flex items-center justify-between gap-4 px-4 sm:px-6 py-4 border-b border-white/10 text-white"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3">
-              <span className="font-serif text-lg font-medium tracking-wide">
-                {productName}
-              </span>
-              <span className="text-xs text-neutral-400 font-mono">
-                ({selectedIndex + 1} of {imageList.length})
+            <div className="min-w-0 flex items-center gap-3">
+              <span className="font-serif text-base sm:text-lg truncate">{productName}</span>
+              <span className="text-xs text-neutral-300 tabular-nums shrink-0">
+                {selectedIndex + 1} / {imageList.length}
               </span>
             </div>
 
-            {/* Action Bar */}
-            <div className="flex items-center gap-2">
-              {/* Zoom In/Out Toggle */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={toggleFullscreenZoom}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors"
-                title="Toggle zoom level (1x, 2.2x, 3.2x)"
+                className="flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors cursor-pointer"
               >
                 {fullscreenZoom > 1 ? (
                   <>
                     <ZoomOut className="w-3.5 h-3.5" />
-                    <span>{fullscreenZoom}x (Reset)</span>
+                    <span className="tabular-nums">{fullscreenZoom}x Reset</span>
                   </>
                 ) : (
                   <>
                     <ZoomIn className="w-3.5 h-3.5" />
-                    <span>Zoom In</span>
+                    <span>Zoom</span>
                   </>
                 )}
               </button>
-
-              {/* Close Button */}
               <button
                 type="button"
                 onClick={() => setIsFullscreenOpen(false)}
-                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors ml-2"
+                className="p-2 bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
                 aria-label="Close fullscreen view"
               >
                 <X className="w-5 h-5" />
@@ -371,7 +350,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             </div>
           </div>
 
-          {/* Main Fullscreen Stage */}
           <div
             className={`flex-1 relative flex items-center justify-center p-4 overflow-hidden select-none ${
               fullscreenZoom > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
@@ -383,6 +361,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             onMouseDown={handleFullscreenMouseDown}
             onMouseMove={handleFullscreenMouseMove}
             onMouseUp={handleFullscreenMouseUp}
+            onMouseLeave={handleFullscreenMouseUp}
           >
             <img
               src={currentImage}
@@ -394,19 +373,18 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               style={{
                 transform: `scale(${fullscreenZoom}) translate(${fullscreenPan.x / fullscreenZoom}px, ${fullscreenPan.y / fullscreenZoom}px)`,
                 transition: isDragging ? 'none' : 'transform 0.2s ease-out',
-                maxHeight: '82vh',
+                maxHeight: '78vh',
               }}
-              className="max-w-full object-contain will-change-transform shadow-2xl rounded-sm"
+              className="max-w-full object-contain will-change-transform"
               draggable={false}
             />
 
-            {/* Navigation Arrows */}
             {imageList.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={handlePrevImage}
-                  className="absolute left-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur-md transition-all z-20"
+                  className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-3 bg-white/15 hover:bg-white/30 text-white backdrop-blur-md transition-colors cursor-pointer"
                   aria-label="Previous image"
                 >
                   <ChevronLeft className="w-6 h-6" />
@@ -414,7 +392,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                 <button
                   type="button"
                   onClick={handleNextImage}
-                  className="absolute right-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur-md transition-all z-20"
+                  className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-3 bg-white/15 hover:bg-white/30 text-white backdrop-blur-md transition-colors cursor-pointer"
                   aria-label="Next image"
                 >
                   <ChevronRight className="w-6 h-6" />
@@ -423,24 +401,23 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             )}
           </div>
 
-          {/* Bottom Thumbnails Strip */}
           {imageList.length > 1 && (
             <div
-              className="py-3 px-6 border-t border-white/10 flex items-center justify-center gap-3 overflow-x-auto z-20 bg-black/50"
+              className="py-3 px-4 sm:px-6 border-t border-white/10 flex items-center justify-center gap-2.5 overflow-x-auto bg-black/50"
               onClick={(e) => e.stopPropagation()}
             >
               {imageList.map((img, idx) => (
                 <button
-                  key={idx}
+                  key={`${img}-fs-${idx}`}
                   type="button"
                   onClick={() => {
                     setSelectedIndex(idx);
                     setFullscreenZoom(1);
                     setFullscreenPan({ x: 0, y: 0 });
                   }}
-                  className={`w-14 h-16 rounded-md overflow-hidden border-2 transition-all shrink-0 ${
+                  className={`w-14 h-16 overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                     selectedIndex === idx
-                      ? 'border-[#C6A36A] ring-2 ring-[#C6A36A]/40 scale-105'
+                      ? 'border-[#D4AF37] opacity-100'
                       : 'border-white/20 opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -449,9 +426,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = fallbackUrl;
                     }}
-                    alt={`Thumb ${idx + 1}`}
+                    alt={`View ${idx + 1}`}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 </button>
               ))}

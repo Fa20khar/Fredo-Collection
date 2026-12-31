@@ -1,0 +1,359 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { products as initialProducts, Product } from '../data/products';
+import { defaultStoreConfig, StoreConfig, computeDeliveryFee } from '../data/config';
+import { generateOrderNumber } from '../utils/pakistan';
+
+export type OrderStatus = 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
+export type PaymentStatus = 'unpaid' | 'awaiting_verification' | 'paid' | 'refunded';
+export type PaymentMethodId = 'cod' | 'bank_transfer' | 'jazzcash' | 'easypaisa';
+
+export interface OrderItem {
+  productId: string;
+  sku?: string;
+  name: string;
+  size: string;
+  color?: string;
+  quantity: number;
+  unitPrice: number;
+  image?: string;
+}
+
+export interface OrderCustomer {
+  fullName: string;
+  phone: string;
+  email: string;
+  province: string;
+  city: string;
+  area: string;
+  streetAddress: string;
+  houseNo: string;
+  postalCode?: string;
+  deliveryInstructions?: string;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  createdAt: string;
+  customer: OrderCustomer;
+  items: OrderItem[];
+  subtotal: number;
+  discount: number;
+  promoCode?: string;
+  deliveryFee: number;
+  total: number;
+  paymentMethod: PaymentMethodId;
+  paymentStatus: PaymentStatus;
+  paymentReference?: string;
+  orderStatus: OrderStatus;
+  courierPartner?: string;
+  trackingNumber?: string;
+  notes?: string;
+}
+
+export interface CustomerRecord {
+  key: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  city: string;
+  province: string;
+  orderCount: number;
+  totalSpent: number;
+  lastOrderDate: string;
+}
+
+interface StoreContextType {
+  products: Product[];
+  addProduct: (product: Omit<Product, 'id' | 'slug'>) => Product;
+  updateProduct: (id: string, updates: Partial<Product>) => void;
+  deleteProduct: (id: string) => void;
+  resetCatalog: () => void;
+
+  orders: Order[];
+  createOrder: (input: {
+    customer: OrderCustomer;
+    items: OrderItem[];
+    subtotal: number;
+    discount: number;
+    promoCode?: string;
+    deliveryFee: number;
+    total: number;
+    paymentMethod: PaymentMethodId;
+    paymentReference?: string;
+    notes?: string;
+  }) => Order;
+  updateOrder: (id: string, updates: Partial<Order>) => void;
+  getOrderByNumber: (orderNumber: string) => Order | undefined;
+
+  customers: CustomerRecord[];
+
+  config: StoreConfig;
+  updateConfig: (updates: Partial<StoreConfig>) => void;
+  getShippingFee: (subtotal: number, city?: string) => number;
+}
+
+const StoreContext = createContext<StoreContextType | undefined>(undefined);
+
+const PRODUCTS_KEY = 'velmora_products_v1';
+const ORDERS_KEY = 'velmora_orders_v1';
+const CONFIG_KEY = 'velmora_config_v1';
+
+// Enrich existing real products with non-destructive SKU, default stock & bestSeller flags
+function normalizeProduct(p: Product, idx: number): Product {
+  return {
+    ...p,
+    sku: p.sku || `VLM-${String(idx + 1).padStart(3, '0')}`,
+    stockQuantity: typeof p.stockQuantity === 'number' ? p.stockQuantity : (p.inStock ? 25 : 0),
+    isBestSeller: typeof p.isBestSeller === 'boolean' ? p.isBestSeller : p.isFeatured,
+  };
+}
+
+const seededProducts: Product[] = initialProducts.map((p, i) => normalizeProduct(p, i));
+
+function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [products, setProducts] = useState<Product[]>(() => {
+    try {
+      const saved = localStorage.getItem(PRODUCTS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((p: Product, i: number) => normalizeProduct(p, i));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return seededProducts;
+  });
+
+  const [orders, setOrders] = useState<Order[]>(() => {
+    try {
+      const saved = localStorage.getItem(ORDERS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const [config, setConfig] = useState<StoreConfig>(() => {
+    try {
+      const saved = localStorage.getItem(CONFIG_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...defaultStoreConfig,
+          ...parsed,
+          announcement: { ...defaultStoreConfig.announcement, ...(parsed.announcement || {}) },
+          bankDetails: { ...defaultStoreConfig.bankDetails, ...(parsed.bankDetails || {}) },
+          socialLinks: { ...defaultStoreConfig.socialLinks, ...(parsed.socialLinks || {}) },
+          paymentMethods: Array.isArray(parsed.paymentMethods)
+            ? parsed.paymentMethods
+            : defaultStoreConfig.paymentMethods,
+          cityShippingRates: Array.isArray(parsed.cityShippingRates)
+            ? parsed.cityShippingRates
+            : defaultStoreConfig.cityShippingRates,
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return defaultStoreConfig;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+    } catch {
+      // ignore
+    }
+  }, [products]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+    } catch {
+      // ignore
+    }
+  }, [orders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    } catch {
+      // ignore
+    }
+  }, [config]);
+
+  const addProduct = (input: Omit<Product, 'id' | 'slug'>): Product => {
+    const id = `prod-${Date.now().toString(36)}`;
+    const newProduct: Product = normalizeProduct(
+      {
+        ...input,
+        id,
+        slug: slugify(input.name) || id,
+      },
+      products.length
+    );
+    setProducts((prev) => [newProduct, ...prev]);
+    return newProduct;
+  };
+
+  const updateProduct = (id: string, updates: Partial<Product>) => {
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const merged = { ...p, ...updates };
+        if (typeof updates.stockQuantity === 'number') {
+          merged.inStock = updates.stockQuantity > 0;
+        }
+        return merged;
+      })
+    );
+  };
+
+  const deleteProduct = (id: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const resetCatalog = () => {
+    setProducts(seededProducts);
+  };
+
+  const createOrder: StoreContextType['createOrder'] = (input) => {
+    const orderNumber = generateOrderNumber();
+    const order: Order = {
+      id: `ord-${Date.now().toString(36)}`,
+      orderNumber,
+      createdAt: new Date().toISOString(),
+      customer: input.customer,
+      items: input.items,
+      subtotal: input.subtotal,
+      discount: input.discount,
+      promoCode: input.promoCode,
+      deliveryFee: input.deliveryFee,
+      total: input.total,
+      paymentMethod: input.paymentMethod,
+      paymentStatus: input.paymentMethod === 'bank_transfer' ? 'awaiting_verification' : 'unpaid',
+      paymentReference: input.paymentReference,
+      orderStatus: 'pending',
+      courierPartner: 'manual',
+      notes: input.notes,
+    };
+
+    setOrders((prev) => [order, ...prev]);
+
+    // Decrement stock cleanly for ordered SKUs
+    setProducts((prev) =>
+      prev.map((p) => {
+        const orderedQty = input.items
+          .filter((i) => i.productId === p.id)
+          .reduce((sum, i) => sum + i.quantity, 0);
+        if (orderedQty <= 0) return p;
+        const currentStock = typeof p.stockQuantity === 'number' ? p.stockQuantity : 25;
+        const nextStock = Math.max(0, currentStock - orderedQty);
+        return {
+          ...p,
+          stockQuantity: nextStock,
+          inStock: nextStock > 0,
+        };
+      })
+    );
+
+    return order;
+  };
+
+  const updateOrder = (id: string, updates: Partial<Order>) => {
+    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...updates } : o)));
+  };
+
+  const getOrderByNumber = (orderNumber: string) =>
+    orders.find((o) => o.orderNumber.toLowerCase() === orderNumber.trim().toLowerCase());
+
+  const updateConfig = (updates: Partial<StoreConfig>) => {
+    setConfig((prev) => ({
+      ...prev,
+      ...updates,
+      allPhonesDisplay:
+        updates.phoneDisplay || updates.secondaryPhoneDisplay
+          ? [updates.phoneDisplay ?? prev.phoneDisplay, updates.secondaryPhoneDisplay ?? prev.secondaryPhoneDisplay]
+              .filter(Boolean)
+              .join(' / ')
+          : prev.allPhonesDisplay,
+    }));
+  };
+
+  const getShippingFee = (subtotal: number, city?: string) =>
+    computeDeliveryFee(subtotal, city, config);
+
+  // Derive real customers from recorded orders only (no fabricated data)
+  const customers: CustomerRecord[] = React.useMemo(() => {
+    const map = new Map<string, CustomerRecord>();
+    for (const order of orders) {
+      const key = order.customer.phone.replace(/\D/g, '') || order.customer.email.toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.orderCount += 1;
+        existing.totalSpent += order.total;
+        if (order.createdAt > existing.lastOrderDate) {
+          existing.lastOrderDate = order.createdAt;
+        }
+      } else {
+        map.set(key, {
+          key,
+          fullName: order.customer.fullName,
+          phone: order.customer.phone,
+          email: order.customer.email,
+          city: order.customer.city,
+          province: order.customer.province,
+          orderCount: 1,
+          totalSpent: order.total,
+          lastOrderDate: order.createdAt,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [orders]);
+
+  return (
+    <StoreContext.Provider
+      value={{
+        products,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        resetCatalog,
+        orders,
+        createOrder,
+        updateOrder,
+        getOrderByNumber,
+        customers,
+        config,
+        updateConfig,
+        getShippingFee,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+};
+
+export const useStore = () => {
+  const ctx = useContext(StoreContext);
+  if (!ctx) {
+    throw new Error('useStore must be used within a StoreProvider');
+  }
+  return ctx;
+};

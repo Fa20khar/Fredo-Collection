@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ChevronDown, Search, HelpCircle, Ruler, Truck, RotateCcw, MessageSquare, ShieldCheck, X } from 'lucide-react';
-import { storeConfig } from '../data/config';
+import { useStore } from '../context/StoreContext';
 import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
 
 export interface FAQItem {
@@ -92,14 +92,14 @@ export const faqsData: FAQItem[] = [
     id: 'faq-how-to-order',
     category: 'ordering',
     question: 'How do I place an order through WhatsApp?',
-    answer: 'Shopping with Fredo’s Collection is designed to be effortless: 1) Browse our catalogue and click "Add to Bag", choosing your preferred size. 2) Open your bag and click "Proceed to WhatsApp Order". 3) Enter your name, contact number, city, and street address. 4) A formatted order summary opens in WhatsApp. 5) Simply press "Send" in WhatsApp. Our representative will immediately verify stock and confirm your booking.',
+    answer: 'Shopping with VELMORA is effortless: 1) Add items to your bag with your preferred size and color. 2) Open your bag to complete our Pakistan checkout form or click "Order via WhatsApp". 3) Enter your delivery details and confirm. 4) We generate an order number and coordinate dispatch via WhatsApp or phone.',
     tags: ['order', 'whatsapp', 'checkout', 'how to'],
   },
   {
     id: 'faq-payment-methods',
     category: 'ordering',
     question: 'Do I pay online, or is Cash on Delivery (COD) available?',
-    answer: 'You do not enter any credit or debit card details on our website. We provide Cash on Delivery (COD) for addresses across Pakistan—you pay the rider only when the parcel arrives at your doorstep. For customers preferring pre-payment, direct Bank Transfer, JazzCash, or Raast options are also coordinated via WhatsApp.',
+    answer: 'Cash on Delivery (COD) is our primary payment method across Pakistan. Bank Transfer with manual receipt verification is also available at checkout. Digital wallets such as JazzCash and Easypaisa remain inactive until live merchant payment integration is enabled.',
     tags: ['payment', 'cod', 'cash', 'jazzcash', 'raast', 'bank'],
   },
   {
@@ -115,7 +115,7 @@ export const faqsData: FAQItem[] = [
     id: 'faq-exchange-policy',
     category: 'exchange',
     question: 'What is your Exchange & Return policy?',
-    answer: 'We offer a hassle-free 7-Day Exchange Window starting from the day your parcel is delivered. If the outfit has a defect, an incorrect size was delivered, or you wish to exchange for another design, simply message us on WhatsApp (03051367640) with a photo of the item. Items must be unwashed, unworn, and have original tags intact.',
+    answer: 'We offer a hassle-free 7-Day Exchange Window starting from the day your parcel is delivered. If the outfit has a defect, an incorrect size was delivered, or you wish to exchange for another design, simply message us on WhatsApp (03420617217 / 03230876011) with a photo of the item. Items must be unwashed, unworn, and have original tags intact.',
     tags: ['exchange', 'return', 'policy', 'days', 'refund'],
   },
   {
@@ -135,6 +135,7 @@ export const faqsData: FAQItem[] = [
 ];
 
 export const FAQSection: React.FC = () => {
+  const { config } = useStore();
   const [activeCategory, setActiveCategory] = useState<'all' | 'sizing' | 'delivery' | 'ordering' | 'exchange'>('all');
   const [openId, setOpenId] = useState<string | null>('faq-size-chart-ladies');
   const [searchQuery, setSearchQuery] = useState('');
@@ -164,7 +165,7 @@ export const FAQSection: React.FC = () => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="text-xs font-semibold uppercase tracking-widest text-[#C6A36A]">
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#D4AF37]">
             Customer Support & Policies
           </span>
           <h2 className="font-serif text-3xl sm:text-4xl font-medium text-neutral-900 mt-1">
@@ -183,7 +184,7 @@ export const FAQSection: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search questions (e.g. size chart, TCS, exchange, unstitched)..."
-            className="w-full pl-11 pr-10 py-3 bg-[#F8F6F2] border border-[#E8E4DD] rounded-xl text-xs sm:text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] transition-colors"
+            className="w-full pl-11 pr-10 py-3 bg-[#F8F7F2] border border-[#E6E3DA] rounded-xl text-xs sm:text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#064E3B] transition-colors"
           />
           {searchQuery && (
             <button
@@ -213,11 +214,11 @@ export const FAQSection: React.FC = () => {
                 onClick={() => setActiveCategory(cat.id as any)}
                 className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer ${
                   active
-                    ? 'border-[#173D32] bg-[#173D32] text-white shadow-xs'
-                    : 'border-[#E8E4DD] bg-white text-neutral-700 hover:bg-[#F8F6F2]'
+                    ? 'border-[#064E3B] bg-[#064E3B] text-white shadow-xs'
+                    : 'border-[#E6E3DA] bg-white text-neutral-700 hover:bg-[#F8F7F2]'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#C6A36A]' : 'text-neutral-400'}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#D4AF37]' : 'text-neutral-400'}`} />
                 <span>{cat.label}</span>
               </button>
             );
@@ -227,7 +228,7 @@ export const FAQSection: React.FC = () => {
         {/* Accordion List */}
         <div className="space-y-3">
           {filteredFaqs.length === 0 ? (
-            <div className="text-center py-12 bg-[#F8F6F2] rounded-xl border border-[#E8E4DD] p-6">
+            <div className="text-center py-12 bg-[#F8F7F2] rounded-xl border border-[#E6E3DA] p-6">
               <HelpCircle className="w-10 h-10 text-neutral-400 mx-auto mb-2" />
               <h4 className="font-serif text-lg font-semibold text-neutral-800">
                 No matching answers found
@@ -236,13 +237,16 @@ export const FAQSection: React.FC = () => {
                 Couldn't find what you're looking for? Message our support team directly on WhatsApp for immediate guidance.
               </p>
               <a
-                href={generateSupportWhatsAppUrl(searchQuery ? `Inquiry regarding: ${searchQuery}` : undefined)}
+                href={generateSupportWhatsAppUrl(
+                  searchQuery ? `Inquiry regarding: ${searchQuery}` : undefined,
+                  config.whatsappNumber
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[#25D366] text-white rounded-lg text-xs font-semibold hover:bg-[#20ba59] transition-colors"
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#022C22] transition-colors"
               >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>Ask on WhatsApp (03051367640)</span>
+                <MessageSquare className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Ask on WhatsApp ({config.allPhonesDisplay})</span>
               </a>
             </div>
           ) : (
@@ -253,8 +257,8 @@ export const FAQSection: React.FC = () => {
                   key={faq.id}
                   className={`rounded-xl border transition-all overflow-hidden ${
                     isOpen
-                      ? 'border-[#173D32]/50 bg-white shadow-xs'
-                      : 'border-[#E8E4DD] bg-[#F8F6F2]/50 hover:border-neutral-300'
+                      ? 'border-[#064E3B]/50 bg-white shadow-xs'
+                      : 'border-[#E6E3DA] bg-[#F8F7F2]/50 hover:border-neutral-300'
                   }`}
                 >
                   <button
@@ -267,7 +271,7 @@ export const FAQSection: React.FC = () => {
                     </span>
                     <div
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-transform duration-300 ${
-                        isOpen ? 'rotate-180 bg-[#173D32] text-white' : 'bg-white text-neutral-500 border border-[#E8E4DD]'
+                        isOpen ? 'rotate-180 bg-[#064E3B] text-white' : 'bg-white text-neutral-500 border border-[#E6E3DA]'
                       }`}
                     >
                       <ChevronDown className="w-4 h-4" />
@@ -275,14 +279,14 @@ export const FAQSection: React.FC = () => {
                   </button>
 
                   {isOpen && (
-                    <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-neutral-600 leading-relaxed border-t border-[#E8E4DD]/60">
+                    <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-neutral-600 leading-relaxed border-t border-[#E6E3DA]/60">
                       <p>{faq.answer}</p>
 
                       {/* Optional measurement table */}
                       {faq.tableData && (
-                        <div className="mt-4 overflow-x-auto rounded-lg border border-[#E8E4DD]">
-                          <table className="min-w-full divide-y divide-[#E8E4DD] text-left text-xs font-mono">
-                            <thead className="bg-[#F8F6F2]">
+                        <div className="mt-4 overflow-x-auto rounded-lg border border-[#E6E3DA]">
+                          <table className="min-w-full divide-y divide-[#E6E3DA] text-left text-xs font-mono">
+                            <thead className="bg-[#F8F7F2]">
                               <tr>
                                 {faq.tableData.headers.map((h, i) => (
                                   <th
@@ -294,7 +298,7 @@ export const FAQSection: React.FC = () => {
                                 ))}
                               </tr>
                             </thead>
-                            <tbody className="bg-white divide-y divide-[#E8E4DD]">
+                            <tbody className="bg-white divide-y divide-[#E6E3DA]">
                               {faq.tableData.rows.map((row, rIdx) => (
                                 <tr key={rIdx} className="hover:bg-neutral-50">
                                   {row.map((cell, cIdx) => (
@@ -322,10 +326,10 @@ export const FAQSection: React.FC = () => {
         </div>
 
         {/* Still Have Questions Contact Box */}
-        <div className="mt-12 p-6 sm:p-8 bg-[#F8F6F2] rounded-2xl border border-[#E8E4DD] flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="mt-12 p-6 sm:p-8 bg-[#F8F7F2] rounded-2xl border border-[#E6E3DA] flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4 text-center sm:text-left">
-            <div className="w-12 h-12 rounded-full bg-[#173D32] text-white flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-6 h-6 text-[#C6A36A]" />
+            <div className="w-12 h-12 rounded-full bg-[#064E3B] text-white flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6 text-[#D4AF37]" />
             </div>
             <div>
               <h4 className="font-serif text-lg font-semibold text-neutral-900">
@@ -338,13 +342,13 @@ export const FAQSection: React.FC = () => {
           </div>
 
           <a
-            href={generateSupportWhatsAppUrl()}
+            href={generateSupportWhatsAppUrl(undefined, config.whatsappNumber)}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-6 py-3 bg-[#25D366] hover:bg-[#20ba59] text-white rounded-lg text-xs font-semibold flex items-center gap-2 shrink-0 transition-colors shadow-xs"
+            className="px-6 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold flex items-center gap-2 shrink-0 transition-colors"
           >
-            <MessageSquare className="w-4 h-4 fill-current" />
-            <span>Chat on WhatsApp ({storeConfig.phoneDisplay})</span>
+            <MessageSquare className="w-4 h-4 text-[#D4AF37]" />
+            <span>Chat on WhatsApp ({config.allPhonesDisplay})</span>
           </a>
         </div>
       </div>

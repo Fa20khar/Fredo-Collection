@@ -14,7 +14,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     try {
-      const stored = localStorage.getItem('fredos_lang');
+      const stored = localStorage.getItem('velmora_lang') || localStorage.getItem('fredos_lang');
       return (stored === 'ur' ? 'ur' : 'en') as Language;
     } catch {
       return 'en';
@@ -24,7 +24,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     try {
-      localStorage.setItem('fredos_lang', lang);
+      localStorage.setItem('velmora_lang', lang);
     } catch (e) {
       console.warn(e);
     }
