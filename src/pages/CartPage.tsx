@@ -13,12 +13,15 @@ import {
   Check,
   AlertTriangle,
   ExternalLink,
+  FileDown,
+  Info,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '../context/CartContext';
-import { useStore, PaymentMethodId } from '../context/StoreContext';
+import { useStore, PaymentMethodId, Order } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { formatPKR } from '../utils/currency';
+import { downloadOrderPdfInvoice, getInvoiceFilename } from '../utils/pdfInvoice';
 import { getColorHex, isLightColor } from '../utils/colors';
 import {
   HoldToConfirm,
@@ -53,13 +56,16 @@ export const CartPage: React.FC = () => {
     freeShippingRemaining,
     getMaxStockForItem,
   } = useCart();
-  const { config, createOrder, getShippingFee } = useStore();
+  const { config, createOrder, updateOrder, getShippingFee } = useStore();
   const { showToast } = useToast();
 
   // Stepped WhatsApp Checkout
   const [step, setStep] = useState<CheckoutStep>('details');
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [copyStatus, setCopyStatus] = useState<ButtonStatus>('idle');
+  const [savedOrder, setSavedOrder] = useState<Order | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const savingOrderRef = React.useRef(false);
   const reducedMotion = useReducedMotion();
 
   // Customer Delivery Information
@@ -122,6 +128,10 @@ export const CartPage: React.FC = () => {
 
   const orderPayload = useMemo(
     () => ({
+      brandName: config.brandName,
+      orderNumber: savedOrder?.orderNumber,
+      orderDate: savedOrder?.createdAt,
+      orderStatus: savedOrder?.orderStatus || 'pending',
       customerName: fullName.trim(),
       customerPhone: normalizePakistanPhone(phone),
       province,
@@ -135,6 +145,7 @@ export const CartPage: React.FC = () => {
       promoCode: appliedPromo || undefined,
       discount: discountAmount,
       notes: deliveryInstructions.trim() || undefined,
+      includePdfReminder: Boolean(savedOrder),
       items: cart.map((i) => ({
         productId: i.sku || i.productId,
         name: i.name,
@@ -148,6 +159,8 @@ export const CartPage: React.FC = () => {
       total: grandTotal,
     }),
     [
+      config.brandName,
+      savedOrder,
       fullName,
       phone,
       province,
@@ -174,6 +187,79 @@ export const CartPage: React.FC = () => {
     () => generateWhatsAppOrderUrl(orderPayload, config.whatsappNumber),
     [orderPayload, config.whatsappNumber]
   );
+
+  // Creates & persists the order in localStorage exactly once (duplicate-click safe).
+  // If the customer goes back and edits details, updates the existing order record.
+  const ensureOrderSaved = (): Order | null => {
+    const orderPayloadFields = {
+      customer: {
+        fullName: fullName.trim(),
+        phone: normalizePakistanPhone(phone),
+        email: email.trim(),
+        province,
+        city: city.trim(),
+        area: area.trim(),
+        streetAddress: streetAddress.trim(),
+        houseNo: houseNo.trim(),
+        postalCode: postalCode.trim() || undefined,
+        deliveryInstructions: deliveryInstructions.trim() || undefined,
+      },
+      items: cart.map((i) => ({
+        productId: i.productId,
+        sku: i.sku,
+        name: i.name,
+        size: i.size,
+        color: i.color,
+        quantity: i.quantity,
+        unitPrice: i.price,
+        image: i.image,
+      })),
+      subtotal,
+      discount: discountAmount,
+      promoCode: appliedPromo || undefined,
+      deliveryFee: liveDeliveryFee ?? 0,
+      total: grandTotal ?? discountedSubtotal,
+      paymentMethod,
+      paymentReference:
+        paymentMethod === 'bank_transfer' ? paymentReference.trim() || undefined : undefined,
+      notes: deliveryInstructions.trim() || undefined,
+    };
+
+    if (savedOrder) {
+      updateOrder(savedOrder.id, orderPayloadFields);
+      const updated: Order = { ...savedOrder, ...orderPayloadFields };
+      setSavedOrder(updated);
+      return updated;
+    }
+    if (savingOrderRef.current) return null;
+    if (cart.length === 0) return null;
+    savingOrderRef.current = true;
+    try {
+      const created = createOrder(orderPayloadFields);
+      setSavedOrder(created);
+      return created;
+    } finally {
+      savingOrderRef.current = false;
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!validate()) {
+      showToast('Please complete required delivery details first.', 'error');
+      return;
+    }
+    const order = ensureOrderSaved();
+    if (!order || pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const filename = await downloadOrderPdfInvoice(order, config);
+      showToast(`Invoice saved: ${filename}`);
+    } catch {
+      showToast('Could not generate PDF invoice. Please try Print Invoice.', 'error');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const handleApplyPromo = () => {
     const code = promoInput.trim().toUpperCase();
@@ -218,14 +304,33 @@ export const CartPage: React.FC = () => {
       showToast('Please complete all required delivery details correctly.', 'error');
       return;
     }
+    const order = ensureOrderSaved();
     setPopupBlocked(false);
     setStep('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('Order details ready for review before opening WhatsApp.', 'info');
+    showToast(
+      order
+        ? `Order ${order.orderNumber} ready. Download PDF or send via WhatsApp.`
+        : 'Order details ready for review before opening WhatsApp.',
+      'info'
+    );
   };
 
   const handleLaunchWhatsApp = () => {
-    const { opened } = openWhatsAppSafely(waUrl);
+    const order = ensureOrderSaved();
+    const freshUrl = order
+      ? generateWhatsAppOrderUrl(
+          {
+            ...orderPayload,
+            orderNumber: order.orderNumber,
+            orderDate: order.createdAt,
+            orderStatus: order.orderStatus,
+            includePdfReminder: true,
+          },
+          config.whatsappNumber
+        )
+      : waUrl;
+    const { opened } = openWhatsAppSafely(freshUrl);
     setPopupBlocked(!opened);
     setStep('ready');
     if (opened) {
@@ -240,41 +345,10 @@ export const CartPage: React.FC = () => {
       showToast('Please complete required delivery details first.', 'error');
       return;
     }
-    const order = createOrder({
-      customer: {
-        fullName: fullName.trim(),
-        phone: normalizePakistanPhone(phone),
-        email: email.trim(),
-        province,
-        city: city.trim(),
-        area: area.trim(),
-        streetAddress: streetAddress.trim(),
-        houseNo: houseNo.trim(),
-        postalCode: postalCode.trim() || undefined,
-        deliveryInstructions: deliveryInstructions.trim() || undefined,
-      },
-      items: cart.map((i) => ({
-        productId: i.productId,
-        sku: i.sku,
-        name: i.name,
-        size: i.size,
-        color: i.color,
-        quantity: i.quantity,
-        unitPrice: i.price,
-        image: i.image,
-      })),
-      subtotal,
-      discount: discountAmount,
-      promoCode: appliedPromo || undefined,
-      deliveryFee: liveDeliveryFee ?? 0,
-      total: grandTotal ?? discountedSubtotal,
-      paymentMethod,
-      paymentReference:
-        paymentMethod === 'bank_transfer' ? paymentReference.trim() || undefined : undefined,
-      notes: deliveryInstructions.trim() || undefined,
-    });
+    const order = ensureOrderSaved();
+    if (!order) return;
     clearCart();
-    showToast(`Order ${order.orderNumber} submitted.`);
+    showToast(`Order ${order.orderNumber} saved locally.`);
     navigate(`/order-confirmation/${order.orderNumber}`);
   };
 
@@ -720,22 +794,47 @@ export const CartPage: React.FC = () => {
                   </pre>
                 </div>
 
+                {savedOrder && (
+                  <div className="p-3.5 bg-[#F8F7F2] border border-[#D4AF37]/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span className="text-[#6B7280] uppercase tracking-[0.12em] text-[10px] font-semibold">
+                        Order ID
+                      </span>
+                      <p className="font-serif text-lg text-[#064E3B] tabular-nums leading-tight">
+                        {savedOrder.orderNumber}
+                      </p>
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] max-w-xs">
+                      Saved in this browser/device only. WhatsApp cannot auto-attach PDFs — download your invoice below to attach manually if requested.
+                    </p>
+                  </div>
+                )}
+
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setStep('details')}
-                    className="sm:w-auto min-h-[48px] px-5 border border-[#E6E3DA] hover:border-[#064E3B] text-[#0B0B0B] text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    className="sm:w-auto min-h-[48px] px-4 border border-[#E6E3DA] hover:border-[#064E3B] text-[#0B0B0B] text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
-                    Back &amp; Edit
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={pdfBusy}
+                    className="sm:w-auto min-h-[48px] px-5 bg-[#022C22] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <FileDown className="w-4 h-4 text-[#D4AF37]" />
+                    <span>{pdfBusy ? 'Generating PDF...' : 'Download PDF Invoice'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleLaunchWhatsApp}
-                    className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
-                    <span>Open WhatsApp &amp; Send Order</span>
+                    <span>Confirm Order on WhatsApp</span>
                   </button>
                 </div>
               </div>
@@ -760,6 +859,15 @@ export const CartPage: React.FC = () => {
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={pdfBusy}
+                    className="w-full sm:w-auto min-h-[48px] px-6 bg-[#022C22] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <FileDown className="w-4 h-4 text-[#D4AF37]" />
+                    <span>{pdfBusy ? 'Generating...' : 'Download PDF Invoice'}</span>
+                  </button>
                   <a
                     href={waUrl}
                     target="_blank"
@@ -782,6 +890,17 @@ export const CartPage: React.FC = () => {
                     Copy Message
                   </AnimatedButton>
                 </div>
+
+                {savedOrder && (
+                  <div className="max-w-lg mx-auto p-3 bg-[#F8F7F2] border border-[#E6E3DA] flex items-start gap-2 text-left text-[11px] text-[#6B7280]">
+                    <Info className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+                    <span>
+                      Order ID <strong className="text-[#0B0B0B] tabular-nums">{savedOrder.orderNumber}</strong> is saved in this browser only. Attach{' '}
+                      <strong className="text-[#0B0B0B]">{getInvoiceFilename(savedOrder, config.brandName)}</strong>{' '}
+                      manually inside WhatsApp if requested.
+                    </span>
+                  </div>
+                )}
 
                 <div className="pt-5 border-t border-[#E6E3DA] flex flex-wrap items-center justify-center gap-4 text-xs">
                   <button

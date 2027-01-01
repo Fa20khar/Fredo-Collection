@@ -78,12 +78,13 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
 
   const orderDetails = useMemo(
     () => ({
+      brandName: config.brandName,
       customerName: customerName.trim(),
       customerPhone: normalizePakistanPhone(customerPhone),
       province,
       city: city.trim(),
       address: address.trim(),
-      paymentMethodLabel: 'Cash on Delivery',
+      paymentMethodLabel: 'Cash on Delivery (COD)',
       notes: notes.trim(),
       items: cart.map((i) => ({
         productId: i.sku || i.productId,
@@ -97,7 +98,7 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
       deliveryFee: liveDeliveryFee,
       total: liveTotal,
     }),
-    [customerName, customerPhone, province, city, address, notes, cart, subtotal, liveDeliveryFee, liveTotal]
+    [config.brandName, customerName, customerPhone, province, city, address, notes, cart, subtotal, liveDeliveryFee, liveTotal]
   );
 
   const messagePreview = useMemo(() => buildWhatsAppOrderMessage(orderDetails), [orderDetails]);

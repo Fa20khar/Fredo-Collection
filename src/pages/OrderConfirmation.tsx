@@ -9,10 +9,16 @@ import {
   MapPin,
   CreditCard,
   Building2,
+  FileDown,
+  FileSpreadsheet,
+  Info,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
 import { formatPKR } from '../utils/currency';
 import { generateWhatsAppOrderUrl } from '../utils/whatsapp';
+import { downloadOrderPdfInvoice, getInvoiceFilename } from '../utils/pdfInvoice';
+import { exportSingleOrderToExcel } from '../utils/excelExport';
 import { BrandLogo } from '../components/BrandLogo';
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -25,6 +31,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pending Confirmation',
   confirmed: 'Confirmed',
+  processing: 'Processing',
   packed: 'Packed',
   shipped: 'Shipped',
   delivered: 'Delivered',
@@ -34,6 +41,8 @@ const STATUS_LABELS: Record<string, string> = {
 export const OrderConfirmation: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const { getOrderByNumber, config } = useStore();
+  const { showToast } = useToast();
+  const [pdfBusy, setPdfBusy] = React.useState(false);
 
   const order = orderNumber ? getOrderByNumber(orderNumber) : undefined;
 
@@ -84,7 +93,10 @@ export const OrderConfirmation: React.FC = () => {
   const paymentLabel = PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod;
   const whatsappUrl = generateWhatsAppOrderUrl(
     {
+      brandName: config.brandName,
       orderNumber: order.orderNumber,
+      orderDate: order.createdAt,
+      orderStatus: order.orderStatus,
       customerName: order.customer.fullName,
       customerPhone: order.customer.phone,
       province: order.customer.province,
@@ -98,6 +110,7 @@ export const OrderConfirmation: React.FC = () => {
       promoCode: order.promoCode,
       discount: order.discount,
       notes: order.customer.deliveryInstructions || order.notes,
+      includePdfReminder: true,
       items: order.items.map((i) => ({
         productId: i.sku || i.productId,
         name: i.name,
@@ -113,14 +126,34 @@ export const OrderConfirmation: React.FC = () => {
     config.whatsappNumber
   );
 
-  const formattedDate = new Date(order.createdAt).toLocaleDateString('en-PK', {
+  const formattedDate = new Date(order.createdAt).toLocaleString('en-PK', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const filename = await downloadOrderPdfInvoice(order, config);
+      showToast(`Downloaded ${filename}`);
+    } catch {
+      showToast('Could not generate PDF invoice. Please use Print Invoice instead.', 'error');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handleExportExcel = () => {
+    const { filename } = exportSingleOrderToExcel(order, config.brandName);
+    showToast(`Exported ${filename}`);
   };
 
   return (
@@ -135,25 +168,52 @@ export const OrderConfirmation: React.FC = () => {
             <ArrowLeft className="w-4 h-4" />
             Continue Shopping
           </Link>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={pdfBusy}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#022C22] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#064E3B] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5 text-[#D4AF37]" />
+              {pdfBusy ? 'Generating...' : 'Download PDF Invoice'}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.12em] uppercase hover:border-[#064E3B] transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#064E3B]" />
+              Export Excel
+            </button>
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.14em] uppercase hover:border-[#064E3B] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.12em] uppercase hover:border-[#064E3B] transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print Invoice
+              Print
             </button>
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#064E3B] text-white text-xs font-medium tracking-[0.14em] uppercase hover:bg-[#022C22] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#064E3B] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#022C22] transition-colors"
             >
-              <MessageCircle className="w-3.5 h-3.5" />
+              <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
               Confirm on WhatsApp
             </a>
           </div>
+        </div>
+
+        {/* Manual PDF attachment reminder & localStorage honesty note */}
+        <div className="no-print mb-6 p-3.5 bg-white border border-[#E6E3DA] flex items-start gap-2.5 text-xs text-[#6B7280]">
+          <Info className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            WhatsApp click-to-chat cannot auto-attach files. Download{' '}
+            <strong className="text-[#0B0B0B]">{getInvoiceFilename(order, config.brandName)}</strong>{' '}
+            and attach it manually inside WhatsApp if requested. Orders saved here are stored in this browser/device only and do not sync across devices.
+          </p>
         </div>
 
         {/* Printable Invoice Card */}

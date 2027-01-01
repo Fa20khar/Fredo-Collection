@@ -11,7 +11,10 @@ export interface WhatsAppOrderItem {
 }
 
 export interface WhatsAppOrderDetails {
+  brandName?: string;
   orderNumber?: string;
+  orderDate?: string;
+  orderStatus?: string;
   customerName: string;
   customerPhone: string;
   province?: string;
@@ -25,11 +28,26 @@ export interface WhatsAppOrderDetails {
   promoCode?: string;
   discount?: number;
   notes?: string;
+  includePdfReminder?: boolean;
   items: WhatsAppOrderItem[];
   subtotal: number;
   deliveryFee: number | null; // null means confirm on WhatsApp
   total: number | null; // null when delivery fee needs confirmation
 }
+
+/**
+ * Architectural contract for future server-side WhatsApp Business Cloud API
+ * webhook integration. Do not invoke from client code without a backend proxy.
+ */
+export interface WhatsAppCloudOrderPayload {
+  orderId: string;
+  recipientWaId: string;
+  templateName: string;
+  messageBody: string;
+  invoiceFilename?: string;
+}
+
+const DIVIDER = '━━━━━━━━━━━━━━━━━━';
 
 /**
  * Cleans a configured WhatsApp number to international digits-only format for wa.me links.
@@ -44,19 +62,45 @@ export function sanitizeWaNumber(num?: string): string {
   return cleaned || fallback;
 }
 
+function formatReadableOrderDate(raw?: string): string {
+  const d = raw ? new Date(raw) : new Date();
+  if (Number.isNaN(d.getTime())) return raw || new Date().toLocaleDateString('en-PK');
+  return d.toLocaleString('en-PK', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function capitalizeStatus(status?: string): string {
+  if (!status) return 'Pending';
+  return status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
+}
+
 /**
- * Builds the formatted plain-text WhatsApp order message from live cart and customer data.
+ * Builds the structured plain-text WhatsApp order message from live checkout/order data.
+ * Note: wa.me click-to-chat cannot auto-attach PDFs; customers attach downloaded invoices manually.
  */
 export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string {
+  const brand = (details.brandName || storeConfig.brandName || 'FAVRIXA').toUpperCase();
   const lines: string[] = [];
 
-  lines.push(`Hello FAVRIXA! I would like to place an order.`);
-  if (details.orderNumber) {
-    lines.push(`Local Reference: ${details.orderNumber}`);
-  }
-  lines.push(``);
-  lines.push(`CUSTOMER DETAILS`);
-  lines.push(``);
+  lines.push(`🛍️ ${brand} – NEW ORDER`);
+  lines.push('');
+  lines.push(DIVIDER);
+  lines.push('');
+  lines.push('📋 ORDER INFORMATION');
+  lines.push('');
+  lines.push(`Order ID: ${details.orderNumber || 'Pending Assignment'}`);
+  lines.push(`Order Date: ${formatReadableOrderDate(details.orderDate)}`);
+  lines.push(`Order Status: ${capitalizeStatus(details.orderStatus || 'pending')}`);
+  lines.push('');
+  lines.push(DIVIDER);
+  lines.push('');
+  lines.push('👤 CUSTOMER INFORMATION');
+  lines.push('');
   lines.push(`Name: ${details.customerName}`);
   lines.push(`Phone: ${details.customerPhone}`);
   if (details.province) {
@@ -67,69 +111,89 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
     lines.push(`Area: ${details.area}`);
   }
   const fullAddr = [details.houseNo, details.address].filter(Boolean).join(', ');
-  lines.push(`Delivery Address: ${fullAddr}`);
+  lines.push('');
+  lines.push('Delivery Address:');
+  lines.push(fullAddr || 'Not provided');
   if (details.postalCode) {
     lines.push(`Postal Code: ${details.postalCode}`);
   }
-
-  lines.push(``);
-  lines.push(`ORDER DETAILS`);
-  lines.push(``);
+  lines.push('');
+  lines.push(DIVIDER);
+  lines.push('');
+  lines.push('📦 PRODUCT DETAILS');
+  lines.push('');
 
   details.items.forEach((item, index) => {
     const itemSubtotal = item.unitPrice * item.quantity;
-    lines.push(`${index + 1}. Product: ${item.name}`);
+    lines.push(`Product ${index + 1}:`);
+    lines.push(`Product: ${item.name}`);
     if (item.productId) {
-      lines.push(`   Product ID: ${item.productId}`);
+      lines.push(`Product ID: ${item.productId}`);
     }
-    lines.push(`   Size: ${item.size || 'Standard'}`);
+    lines.push(`Size: ${item.size || 'Standard'}`);
     if (item.color) {
-      lines.push(`   Color: ${item.color}`);
+      lines.push(`Color: ${item.color}`);
     }
-    lines.push(`   Quantity: ${item.quantity}`);
-    lines.push(`   Unit Price: ${formatPKR(item.unitPrice)}`);
-    lines.push(`   Subtotal: ${formatPKR(itemSubtotal)}`);
+    lines.push(`Quantity: ${item.quantity}`);
+    lines.push(`Unit Price: ${formatPKR(item.unitPrice)}`);
+    lines.push(`Subtotal: ${formatPKR(itemSubtotal)}`);
     if (index < details.items.length - 1) {
-      lines.push(``);
+      lines.push('');
     }
   });
 
-  lines.push(``);
-  lines.push(`PAYMENT METHOD: ${details.paymentMethodLabel || 'Cash on Delivery'}`);
-  if (details.paymentReference && details.paymentReference.trim()) {
-    lines.push(`Transaction Ref: ${details.paymentReference.trim()}`);
-  }
-  lines.push(``);
+  lines.push('');
+  lines.push(DIVIDER);
+  lines.push('');
+  lines.push('💰 PAYMENT SUMMARY');
+  lines.push('');
   lines.push(`Subtotal: ${formatPKR(details.subtotal)}`);
-  if (details.discount && details.discount > 0) {
-    lines.push(
-      `Discount${details.promoCode ? ` (${details.promoCode})` : ''}: -${formatPKR(details.discount)}`
-    );
-  }
   if (details.deliveryFee === null) {
-    lines.push(`Delivery Charges: To be confirmed on WhatsApp`);
-    lines.push(`TOTAL: To be confirmed on WhatsApp (Subtotal: ${formatPKR(details.subtotal - (details.discount || 0))})`);
+    lines.push('Delivery Charges: To be confirmed on WhatsApp');
   } else {
     lines.push(
-      `Delivery Charges: ${details.deliveryFee === 0 ? 'FREE' : formatPKR(details.deliveryFee)}`
+      `Delivery Charges: ${details.deliveryFee === 0 ? 'Rs. 0 (FREE)' : formatPKR(details.deliveryFee)}`
     );
+  }
+  const discountVal = details.discount || 0;
+  lines.push(
+    `Discount: ${
+      discountVal > 0
+        ? `-${formatPKR(discountVal)}${details.promoCode ? ` (${details.promoCode})` : ''}`
+        : 'Rs. 0'
+    }`
+  );
+  if (details.deliveryFee === null) {
+    lines.push(
+      `Grand Total: To be confirmed (Items: ${formatPKR(Math.max(0, details.subtotal - discountVal))})`
+    );
+  } else {
     const computedTotal =
       details.total !== null
         ? details.total
-        : Math.max(0, details.subtotal - (details.discount || 0)) + details.deliveryFee;
-    lines.push(`TOTAL: ${formatPKR(computedTotal)}`);
+        : Math.max(0, details.subtotal - discountVal) + details.deliveryFee;
+    lines.push(`Grand Total: ${formatPKR(computedTotal)}`);
+  }
+  lines.push('');
+  lines.push(`Payment Method: ${details.paymentMethodLabel || 'Cash on Delivery (COD)'}`);
+  if (details.paymentReference && details.paymentReference.trim()) {
+    lines.push(`Transaction Ref: ${details.paymentReference.trim()}`);
   }
 
   if (details.notes && details.notes.trim()) {
-    lines.push(``);
-    lines.push(`Additional Instructions: ${details.notes.trim()}`);
+    lines.push('');
+    lines.push(`Delivery Note: ${details.notes.trim()}`);
   }
 
-  lines.push(``);
-  lines.push(`Please confirm product availability and my order.`);
-  lines.push(``);
-  lines.push(`Thank you!`);
-  lines.push(`FAVRIXA — WEAR YOUR ELEGANCE.`);
+  if (details.includePdfReminder && details.orderNumber) {
+    lines.push('');
+    lines.push(`Invoice File: ${brand}-ORDER-${details.orderNumber}.pdf (attach manually if requested)`);
+  }
+
+  lines.push('');
+  lines.push(DIVIDER);
+  lines.push('');
+  lines.push(`Thank you for shopping with ${brand}!`);
 
   return lines.join('\n');
 }

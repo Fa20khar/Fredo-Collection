@@ -16,9 +16,15 @@ import {
   Save,
   Search,
   Megaphone,
+  FileDown,
+  FileSpreadsheet,
+  Eye,
+  MessageCircle,
+  Info,
 } from 'lucide-react';
 import {
   useStore,
+  Order,
   OrderStatus,
   PaymentStatus,
 } from '../context/StoreContext';
@@ -26,8 +32,12 @@ import { useToast } from '../context/ToastContext';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { COURIER_PARTNERS, PAKISTAN_MAJOR_CITIES } from '../utils/pakistan';
+import { downloadOrderPdfInvoice } from '../utils/pdfInvoice';
+import { exportOrdersToExcel, exportSingleOrderToExcel } from '../utils/excelExport';
+import { generateWhatsAppOrderUrl, openWhatsAppSafely } from '../utils/whatsapp';
 import { BrandLogo } from '../components/BrandLogo';
 import { TickerManager } from '../components/admin/TickerManager';
+import { OrderDetailsModal } from '../components/admin/OrderDetailsModal';
 import {
   AnimatedTabPill,
   AnimatedButton,
@@ -58,11 +68,18 @@ const AVAILABLE_LOCAL_IMAGES = [
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   'pending',
   'confirmed',
-  'packed',
+  'processing',
   'shipped',
   'delivered',
   'cancelled',
 ];
+
+const PAYMENT_LABELS: Record<string, string> = {
+  cod: 'Cash on Delivery',
+  bank_transfer: 'Bank Transfer',
+  jazzcash: 'JazzCash',
+  easypaisa: 'Easypaisa',
+};
 
 const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = [
   'unpaid',
@@ -135,6 +152,10 @@ export const Admin: React.FC = () => {
   const [productSearch, setProductSearch] = useState('');
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [orderDateFrom, setOrderDateFrom] = useState('');
+  const [orderDateTo, setOrderDateTo] = useState('');
+  const [viewingOrderId, setViewingOrderId] = useState<string | null>(null);
+  const [pdfBusyOrderId, setPdfBusyOrderId] = useState<string | null>(null);
   const [showProductForm, setShowProductForm] = useState(false);
   const [productForm, setProductForm] = useState<ProductFormState>(emptyProductForm);
   const [expandedCustomer, setExpandedCustomer] = useState<string | null>(null);
@@ -169,18 +190,109 @@ export const Admin: React.FC = () => {
 
   const filteredOrders = useMemo(() => {
     const q = orderSearch.trim().toLowerCase();
+    const startMs = orderDateFrom ? new Date(`${orderDateFrom}T00:00:00`).getTime() : null;
+    const endMs = orderDateTo ? new Date(`${orderDateTo}T23:59:59.999`).getTime() : null;
     return orders.filter((o) => {
       const matchesStatus =
         orderStatusFilter === 'all' || o.orderStatus === orderStatusFilter;
+      const orderTime = new Date(o.createdAt).getTime();
+      const matchesFrom = startMs === null || orderTime >= startMs;
+      const matchesTo = endMs === null || orderTime <= endMs;
       const matchesQuery =
         !q ||
         o.orderNumber.toLowerCase().includes(q) ||
         o.customer.fullName.toLowerCase().includes(q) ||
         o.customer.phone.toLowerCase().includes(q) ||
         o.customer.city.toLowerCase().includes(q);
-      return matchesStatus && matchesQuery;
+      return matchesStatus && matchesFrom && matchesTo && matchesQuery;
     });
-  }, [orders, orderSearch, orderStatusFilter]);
+  }, [orders, orderSearch, orderStatusFilter, orderDateFrom, orderDateTo]);
+
+  const orderKpis = useMemo(() => {
+    const totalOrders = orders.length;
+    const pendingOrders = orders.filter((o) => o.orderStatus === 'pending').length;
+    const confirmedOrders = orders.filter((o) => o.orderStatus === 'confirmed').length;
+    const deliveredOrders = orders.filter((o) => o.orderStatus === 'delivered').length;
+    const totalRevenue = orders
+      .filter((o) => o.orderStatus !== 'cancelled')
+      .reduce((sum, o) => sum + o.total, 0);
+    return { totalOrders, pendingOrders, confirmedOrders, deliveredOrders, totalRevenue };
+  }, [orders]);
+
+  const viewingOrder = useMemo(
+    () => (viewingOrderId ? orders.find((o) => o.id === viewingOrderId) || null : null),
+    [orders, viewingOrderId]
+  );
+
+  const handleAdminDownloadPdf = async (order: Order) => {
+    if (pdfBusyOrderId) return;
+    setPdfBusyOrderId(order.id);
+    try {
+      const filename = await downloadOrderPdfInvoice(order, config);
+      showToast(`Downloaded ${filename}`);
+    } catch {
+      showToast('Could not generate PDF invoice.', 'error');
+    } finally {
+      setPdfBusyOrderId(null);
+    }
+  };
+
+  const handleAdminExportFilteredExcel = () => {
+    const { count, filename } = exportOrdersToExcel(filteredOrders, {
+      brandName: config.brandName,
+      startDate: orderDateFrom || undefined,
+      endDate: orderDateTo || undefined,
+      status: orderStatusFilter,
+    });
+    if (count === 0) {
+      showToast('No orders match the current filters to export.', 'info');
+      return;
+    }
+    showToast(`Exported ${count} order(s) to ${filename}`);
+  };
+
+  const handleAdminOpenWhatsApp = (order: Order) => {
+    const url = generateWhatsAppOrderUrl(
+      {
+        brandName: config.brandName,
+        orderNumber: order.orderNumber,
+        orderDate: order.createdAt,
+        orderStatus: order.orderStatus,
+        customerName: order.customer.fullName,
+        customerPhone: order.customer.phone,
+        province: order.customer.province,
+        city: order.customer.city,
+        area: order.customer.area,
+        address: order.customer.streetAddress,
+        houseNo: order.customer.houseNo,
+        postalCode: order.customer.postalCode,
+        paymentMethodLabel: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod,
+        paymentReference: order.paymentReference,
+        promoCode: order.promoCode,
+        discount: order.discount,
+        notes: order.customer.deliveryInstructions || order.notes,
+        includePdfReminder: true,
+        items: order.items.map((i) => ({
+          productId: i.sku || i.productId,
+          name: i.name,
+          size: i.size,
+          color: i.color,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+        })),
+        subtotal: order.subtotal,
+        deliveryFee: order.deliveryFee,
+        total: order.total,
+      },
+      config.whatsappNumber
+    );
+    const { opened } = openWhatsAppSafely(url);
+    if (!opened) {
+      showToast('Popup blocked — allow popups to open WhatsApp.', 'error');
+    } else {
+      showToast(`WhatsApp opened for ${order.orderNumber}.`, 'info');
+    }
+  };
 
   const openAddProduct = () => {
     setProductForm({
@@ -567,168 +679,288 @@ export const Admin: React.FC = () => {
         {/* TAB: ORDERS */}
         {activeTab === 'orders' && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="w-4 h-4 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={orderSearch}
-                  onChange={(e) => setOrderSearch(e.target.value)}
-                  placeholder="Search order #, customer, phone, city..."
-                  className="w-full pl-9 pr-4 py-2.5 bg-white border border-[#E6E3DA] text-sm focus:outline-none focus:border-[#064E3B]"
-                />
+            {/* LocalStorage Transparency Notice */}
+            <div className="flex items-start gap-2.5 p-3.5 bg-white border border-[#E6E3DA] text-xs text-[#6B7280]">
+              <Info className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+              <span>
+                Orders are stored in this browser&apos;s <strong className="text-[#0B0B0B]">localStorage</strong> on this device only and do not automatically sync across different devices or browsers. Export to Excel regularly for backup.
+              </span>
+            </div>
+
+            {/* Dashboard Statistics */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="bg-white border border-[#E6E3DA] p-4">
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#777777]">
+                  Total Orders
+                </p>
+                <p className="font-serif text-2xl text-[#0B0B0B] mt-1 tabular-nums">
+                  {orderKpis.totalOrders}
+                </p>
               </div>
-              <select
-                value={orderStatusFilter}
-                onChange={(e) => setOrderStatusFilter(e.target.value)}
-                className="px-4 py-2.5 bg-white border border-[#E6E3DA] text-sm focus:outline-none focus:border-[#064E3B]"
-              >
-                <option value="all">All Statuses</option>
-                {ORDER_STATUS_OPTIONS.map((s) => (
-                  <option key={s} value={s} className="capitalize">
-                    {s.charAt(0).toUpperCase() + s.slice(1)}
-                  </option>
-                ))}
-              </select>
+              <div className="bg-white border border-[#E6E3DA] p-4">
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#92400E]">
+                  Pending Orders
+                </p>
+                <p className="font-serif text-2xl text-[#92400E] mt-1 tabular-nums">
+                  {orderKpis.pendingOrders}
+                </p>
+              </div>
+              <div className="bg-white border border-[#E6E3DA] p-4">
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#1E40AF]">
+                  Confirmed Orders
+                </p>
+                <p className="font-serif text-2xl text-[#1E40AF] mt-1 tabular-nums">
+                  {orderKpis.confirmedOrders}
+                </p>
+              </div>
+              <div className="bg-white border border-[#E6E3DA] p-4">
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#166534]">
+                  Delivered Orders
+                </p>
+                <p className="font-serif text-2xl text-[#166534] mt-1 tabular-nums">
+                  {orderKpis.deliveredOrders}
+                </p>
+              </div>
+              <div className="bg-[#022C22] border border-[#D4AF37]/40 p-4 col-span-2 md:col-span-1">
+                <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#D4AF37]">
+                  Total Revenue
+                </p>
+                <p className="font-serif text-xl text-white mt-1 tabular-nums">
+                  {formatPKR(orderKpis.totalRevenue)}
+                </p>
+              </div>
+            </div>
+
+            {/* Search, Filters & Excel Export */}
+            <div className="bg-white border border-[#E6E3DA] p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+                <label className="block">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#777777] mb-1">
+                    Search Orders
+                  </span>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder="Order ID, name, phone, city..."
+                      className="w-full pl-8 pr-3 py-2 bg-[#F8F7F2] border border-[#E6E3DA] text-xs focus:outline-none focus:border-[#064E3B]"
+                    />
+                  </div>
+                </label>
+
+                <label className="block">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#777777] mb-1">
+                    Status
+                  </span>
+                  <select
+                    value={orderStatusFilter}
+                    onChange={(e) => setOrderStatusFilter(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F8F7F2] border border-[#E6E3DA] text-xs focus:outline-none focus:border-[#064E3B]"
+                  >
+                    <option value="all">All Statuses</option>
+                    {ORDER_STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s} className="capitalize">
+                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#777777] mb-1">
+                    From Date
+                  </span>
+                  <input
+                    type="date"
+                    value={orderDateFrom}
+                    onChange={(e) => setOrderDateFrom(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F8F7F2] border border-[#E6E3DA] text-xs focus:outline-none focus:border-[#064E3B]"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#777777] mb-1">
+                    To Date
+                  </span>
+                  <input
+                    type="date"
+                    value={orderDateTo}
+                    onChange={(e) => setOrderDateTo(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#F8F7F2] border border-[#E6E3DA] text-xs focus:outline-none focus:border-[#064E3B]"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {(orderSearch || orderStatusFilter !== 'all' || orderDateFrom || orderDateTo) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrderSearch('');
+                      setOrderStatusFilter('all');
+                      setOrderDateFrom('');
+                      setOrderDateTo('');
+                    }}
+                    className="px-3 py-2 border border-[#E6E3DA] text-xs text-[#6B7280] hover:text-[#0B0B0B] cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleAdminExportFilteredExcel}
+                  disabled={filteredOrders.length === 0}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#064E3B] hover:bg-[#022C22] disabled:opacity-45 text-white text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span>Export Excel ({filteredOrders.length})</span>
+                </button>
+              </div>
             </div>
 
             {filteredOrders.length === 0 ? (
               <div className="bg-white border border-[#E6E3DA] p-12 text-center">
                 <ShoppingBag className="w-9 h-9 text-[#777777] mx-auto mb-3 stroke-[1.4]" />
                 <p className="font-serif text-xl text-[#0B0B0B] mb-1">
-                  No Orders Recorded Yet
+                  {orders.length === 0 ? 'No Orders Recorded Yet' : 'No Matching Orders'}
                 </p>
                 <p className="text-sm text-[#777777]">
-                  Orders placed through the checkout or WhatsApp modal will appear here
-                  for management and dispatch.
+                  {orders.length === 0
+                    ? 'Orders placed through the checkout flow will appear here for PDF invoice downloads, Excel export, and WhatsApp follow-up.'
+                    : 'Try adjusting your search query, status filter, or date range.'}
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {filteredOrders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="bg-white border border-[#E6E3DA] p-5 space-y-4"
-                  >
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#E6E3DA]">
-                      <div>
-                        <div className="flex items-center gap-3 flex-wrap">
-                          <span className="font-serif text-lg text-[#0B0B0B] tabular-nums">
-                            {order.orderNumber}
-                          </span>
-                          <span className="text-xs text-[#777777]">
-                            {new Date(order.createdAt).toLocaleString('en-PK')}
-                          </span>
-                        </div>
-                        <div className="text-xs text-[#777777] mt-1">
-                          {order.customer.fullName} · {order.customer.phone} ·{' '}
-                          {order.customer.city}, {order.customer.province}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="font-semibold text-[#064E3B] tabular-nums">
+              <div className="bg-white border border-[#E6E3DA] overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[920px]">
+                  <thead>
+                    <tr className="border-b border-[#E6E3DA] bg-[#F8F7F2] text-[10px] font-semibold tracking-[0.14em] uppercase text-[#777777]">
+                      <th className="py-3 px-4">Order ID</th>
+                      <th className="py-3 px-4">Customer</th>
+                      <th className="py-3 px-4">Phone</th>
+                      <th className="py-3 px-4">Order Date</th>
+                      <th className="py-3 px-4 text-right">Total</th>
+                      <th className="py-3 px-4">Payment</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E6E3DA] text-xs">
+                    {filteredOrders.map((order) => (
+                      <tr key={order.id} className="hover:bg-[#F8F7F2]/60 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-[#064E3B] tabular-nums whitespace-nowrap">
+                          {order.orderNumber}
+                          <div className="text-[10px] font-normal text-[#777777]">
+                            {order.items.reduce((a, b) => a + b.quantity, 0)} item(s)
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-medium text-[#0B0B0B]">
+                            {order.customer.fullName}
+                          </div>
+                          <div className="text-[11px] text-[#777777]">
+                            {order.customer.city}, {order.customer.province}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 tabular-nums text-[#0B0B0B] whitespace-nowrap">
+                          {order.customer.phone}
+                        </td>
+                        <td className="py-3.5 px-4 text-[#777777] whitespace-nowrap tabular-nums">
+                          {new Date(order.createdAt).toLocaleDateString('en-PK', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-semibold text-[#064E3B] tabular-nums whitespace-nowrap">
                           {formatPKR(order.total)}
-                        </span>
-                        <Link
-                          to={`/order-confirmation/${order.orderNumber}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E6E3DA] text-xs font-medium uppercase tracking-[0.12em] text-[#0B0B0B] hover:border-[#064E3B]"
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                          Invoice
-                        </Link>
-                      </div>
-                    </div>
-
-                    <div className="text-xs text-[#777777]">
-                      {order.items.map((item, idx) => (
-                        <span key={idx} className="inline-block mr-4 mb-1">
-                          {item.quantity}× {item.name} ({item.size}
-                          {item.color ? `, ${item.color}` : ''})
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                      <label className="block">
-                        <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[#777777] mb-1">
-                          Order Status
-                        </span>
-                        <select
-                          value={order.orderStatus}
-                          onChange={(e) =>
-                            updateOrder(order.id, {
-                              orderStatus: e.target.value as OrderStatus,
-                            })
-                          }
-                          className="w-full px-3 py-2 border border-[#E6E3DA] bg-[#F8F7F2] text-xs capitalize focus:outline-none focus:border-[#064E3B]"
-                        >
-                          {ORDER_STATUS_OPTIONS.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="block">
-                        <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[#777777] mb-1">
-                          Payment Status
-                        </span>
-                        <select
-                          value={order.paymentStatus}
-                          onChange={(e) =>
-                            updateOrder(order.id, {
-                              paymentStatus: e.target.value as PaymentStatus,
-                            })
-                          }
-                          className="w-full px-3 py-2 border border-[#E6E3DA] bg-[#F8F7F2] text-xs capitalize focus:outline-none focus:border-[#064E3B]"
-                        >
-                          {PAYMENT_STATUS_OPTIONS.map((s) => (
-                            <option key={s} value={s}>
-                              {s.replace('_', ' ')}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="block">
-                        <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[#777777] mb-1">
-                          Courier (Manual Dispatch)
-                        </span>
-                        <select
-                          value={order.courierPartner || 'manual'}
-                          onChange={(e) =>
-                            updateOrder(order.id, { courierPartner: e.target.value })
-                          }
-                          className="w-full px-3 py-2 border border-[#E6E3DA] bg-[#F8F7F2] text-xs focus:outline-none focus:border-[#064E3B]"
-                        >
-                          {COURIER_PARTNERS.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="block">
-                        <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[#777777] mb-1">
-                          Tracking Number
-                        </span>
-                        <input
-                          type="text"
-                          value={order.trackingNumber || ''}
-                          onChange={(e) =>
-                            updateOrder(order.id, { trackingNumber: e.target.value })
-                          }
-                          placeholder="Enter CN / tracking ID"
-                          className="w-full px-3 py-2 border border-[#E6E3DA] bg-white text-xs tabular-nums focus:outline-none focus:border-[#064E3B]"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                ))}
+                        </td>
+                        <td className="py-3.5 px-4 text-[#0B0B0B] whitespace-nowrap">
+                          {PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <select
+                            aria-label={`Update status for ${order.orderNumber}`}
+                            value={order.orderStatus}
+                            onChange={(e) => {
+                              const next = e.target.value as OrderStatus;
+                              updateOrder(order.id, { orderStatus: next });
+                              showToast(`Order ${order.orderNumber} marked ${next}.`);
+                            }}
+                            className="px-2.5 py-1.5 border border-[#E6E3DA] bg-[#F8F7F2] text-xs capitalize focus:outline-none focus:border-[#064E3B] cursor-pointer"
+                          >
+                            {ORDER_STATUS_OPTIONS.map((s) => (
+                              <option key={s} value={s}>
+                                {s.charAt(0).toUpperCase() + s.slice(1)}
+                              </option>
+                            ))}
+                            {order.orderStatus === 'packed' && (
+                              <option value="packed">Packed (legacy)</option>
+                            )}
+                          </select>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setViewingOrderId(order.id)}
+                              title="View Order Details"
+                              aria-label={`View order ${order.orderNumber}`}
+                              className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAdminDownloadPdf(order)}
+                              disabled={pdfBusyOrderId === order.id}
+                              title="Download PDF Invoice"
+                              aria-label={`Download PDF for ${order.orderNumber}`}
+                              className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] disabled:opacity-50 text-[#0B0B0B] cursor-pointer"
+                            >
+                              <FileDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const { filename } = exportSingleOrderToExcel(
+                                  order,
+                                  config.brandName
+                                );
+                                showToast(`Exported ${filename}`);
+                              }}
+                              title="Export Order to Excel"
+                              aria-label={`Export Excel for ${order.orderNumber}`}
+                              className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
+                            >
+                              <FileSpreadsheet className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAdminOpenWhatsApp(order)}
+                              title="Open WhatsApp"
+                              aria-label={`Open WhatsApp for ${order.orderNumber}`}
+                              className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
+
+            <OrderDetailsModal
+              order={viewingOrder}
+              config={config}
+              onClose={() => setViewingOrderId(null)}
+              onUpdateOrder={updateOrder}
+            />
           </div>
         )}
 

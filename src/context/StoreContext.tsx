@@ -7,7 +7,14 @@ import {
 } from '../data/tickerDefaults';
 import { generateOrderNumber } from '../utils/pakistan';
 
-export type OrderStatus = 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'processing'
+  | 'packed'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
 export type PaymentStatus = 'unpaid' | 'awaiting_verification' | 'paid' | 'refunded';
 export type PaymentMethodId = 'cod' | 'bank_transfer' | 'jazzcash' | 'easypaisa';
 
@@ -35,6 +42,12 @@ export interface OrderCustomer {
   deliveryInstructions?: string;
 }
 
+export interface OrderStatusEvent {
+  status: OrderStatus;
+  at: string;
+  note?: string;
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -50,6 +63,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   paymentReference?: string;
   orderStatus: OrderStatus;
+  statusHistory?: OrderStatusEvent[];
   courierPartner?: string;
   trackingNumber?: string;
   notes?: string;
@@ -275,11 +289,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const createOrder: StoreContextType['createOrder'] = (input) => {
-    const orderNumber = generateOrderNumber();
+    const existingNumbers = orders.map((o) => o.orderNumber);
+    const orderNumber = generateOrderNumber(existingNumbers, 'FVX');
+    const createdAt = new Date().toISOString();
     const order: Order = {
-      id: `ord-${Date.now().toString(36)}`,
+      id: `ord-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       orderNumber,
-      createdAt: new Date().toISOString(),
+      createdAt,
       customer: input.customer,
       items: input.items,
       subtotal: input.subtotal,
@@ -291,6 +307,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       paymentStatus: input.paymentMethod === 'bank_transfer' ? 'awaiting_verification' : 'unpaid',
       paymentReference: input.paymentReference,
       orderStatus: 'pending',
+      statusHistory: [
+        {
+          status: 'pending',
+          at: createdAt,
+          note: 'Order saved locally awaiting WhatsApp confirmation.',
+        },
+      ],
       courierPartner: 'manual',
       notes: input.notes,
     };
@@ -318,7 +341,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const updateOrder = (id: string, updates: Partial<Order>) => {
-    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...updates } : o)));
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.id !== id) return o;
+        const statusChanged = updates.orderStatus && updates.orderStatus !== o.orderStatus;
+        const nextHistory: OrderStatusEvent[] = statusChanged
+          ? [
+              ...(o.statusHistory || [
+                { status: o.orderStatus, at: o.createdAt, note: 'Order created' },
+              ]),
+              {
+                status: updates.orderStatus!,
+                at: new Date().toISOString(),
+                note: `Status updated to ${updates.orderStatus}`,
+              },
+            ]
+          : o.statusHistory || [];
+        return {
+          ...o,
+          ...updates,
+          statusHistory: nextHistory,
+        };
+      })
+    );
   };
 
   const getOrderByNumber = (orderNumber: string) =>

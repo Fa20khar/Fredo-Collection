@@ -90,11 +90,34 @@ export function isValidEmail(raw: string): boolean {
 }
 
 /**
- * Generates a unique order number in the format FVX-YYYY-XXXX.
+ * Generates a unique sequential order ID in the format FVX-YYYY-0001.
+ * Scans existing order numbers in the current year to prevent collisions.
  */
-export function generateOrderNumber(): string {
+export function generateOrderNumber(
+  existingOrderNumbers: string[] = [],
+  prefix = 'FVX'
+): string {
   const year = new Date().getFullYear();
-  const suffix = Math.floor(1000 + Math.random() * 9000);
-  const stamp = String(Date.now()).slice(-2);
-  return `FVX-${year}-${suffix}${stamp}`;
+  const safePrefix = prefix.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'FVX';
+  const pattern = new RegExp(`^${safePrefix}-${year}-(\\d+)$`, 'i');
+  let maxSeq = 0;
+
+  for (const raw of existingOrderNumbers) {
+    const match = raw.trim().match(pattern);
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (Number.isFinite(n) && n < 100000 && n > maxSeq) {
+        maxSeq = n;
+      }
+    }
+  }
+
+  let candidate = `${safePrefix}-${year}-${String(maxSeq + 1).padStart(4, '0')}`;
+  const lowerSet = new Set(existingOrderNumbers.map((s) => s.toLowerCase()));
+  let bump = maxSeq + 2;
+  while (lowerSet.has(candidate.toLowerCase())) {
+    candidate = `${safePrefix}-${year}-${String(bump++).padStart(4, '0')}`;
+  }
+
+  return candidate;
 }
