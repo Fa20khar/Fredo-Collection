@@ -113,6 +113,73 @@ html {
   }
 }
 
+/* VELMORA News Channel Style Scrolling Ticker (compositor-only, seamless loop) */
+@keyframes velmora-ticker-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.velmora-ticker-viewport {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 20px,
+    #000000 calc(100% - 20px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 20px,
+    #000000 calc(100% - 20px),
+    transparent 100%
+  );
+}
+
+.velmora-ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: velmora-ticker-scroll var(--velmora-ticker-duration, 36s) linear infinite;
+}
+
+.velmora-ticker-container[data-pause-on-hover="true"]:hover .velmora-ticker-track,
+.velmora-ticker-container[data-pause-on-hover="true"]:focus-within .velmora-ticker-track,
+.velmora-ticker-track.is-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .velmora-ticker-viewport {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .velmora-ticker-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .velmora-ticker-track {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .velmora-ticker-clone {
+    display: none !important;
+  }
+}
+
 /* Clean invoice printing */
 @media print {
   header, footer, .no-print {

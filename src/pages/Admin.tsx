@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   Save,
   Search,
+  Megaphone,
 } from 'lucide-react';
 import {
   useStore,
@@ -25,6 +26,7 @@ import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { COURIER_PARTNERS, PAKISTAN_MAJOR_CITIES } from '../utils/pakistan';
 import { BrandLogo } from '../components/BrandLogo';
+import { TickerManager } from '../components/admin/TickerManager';
 import {
   AnimatedTabPill,
   AnimatedButton,
@@ -33,7 +35,7 @@ import {
   ToggleSquashSwitch,
 } from '../components/motion/MotionPrimitives';
 
-type AdminTab = 'products' | 'orders' | 'customers' | 'settings' | 'reports';
+type AdminTab = 'products' | 'orders' | 'customers' | 'ticker' | 'settings' | 'reports';
 
 const AVAILABLE_LOCAL_IMAGES = [
   '/images/ladies_bin_saeed.jpg',
@@ -352,6 +354,7 @@ export const Admin: React.FC = () => {
     { id: 'products', label: 'Products', icon: <Package className="w-4 h-4" /> },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" /> },
     { id: 'customers', label: 'Customers', icon: <Users className="w-4 h-4" /> },
+    { id: 'ticker', label: 'News Ticker', icon: <Megaphone className="w-4 h-4" /> },
     { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
     { id: 'reports', label: 'Reports', icon: <BarChart3 className="w-4 h-4" /> },
   ];
@@ -920,7 +923,7 @@ export const Admin: React.FC = () => {
                 </label>
                 <label className="block">
                   <span className="block text-[11px] font-semibold tracking-[0.14em] uppercase text-[#777777] mb-1.5">
-                    Announcement Bar (English)
+                    Fallback Announcement (English)
                   </span>
                   <input
                     type="text"
@@ -936,6 +939,17 @@ export const Admin: React.FC = () => {
                     }
                     className="w-full px-3.5 py-2.5 border border-[#E6E3DA] text-sm focus:outline-none focus:border-[#064E3B]"
                   />
+                  <span className="block text-[11px] text-[#777777] mt-1">
+                    Manage live scrolling headlines in the{' '}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('ticker')}
+                      className="text-[#064E3B] underline hover:text-[#022C22] cursor-pointer"
+                    >
+                      News Ticker tab
+                    </button>
+                    .
+                  </span>
                 </label>
               </div>
             </div>
@@ -1268,6 +1282,9 @@ export const Admin: React.FC = () => {
             </div>
           </form>
         )}
+
+        {/* TAB: NEWS TICKER */}
+        {activeTab === 'ticker' && <TickerManager />}
 
         {/* TAB: REPORTS */}
         {activeTab === 'reports' && (

@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { products as initialProducts, Product } from '../data/products';
 import { defaultStoreConfig, StoreConfig, computeDeliveryFee } from '../data/config';
+import {
+  TickerConfig,
+  normalizeTickerConfig,
+} from '../data/tickerDefaults';
 import { generateOrderNumber } from '../utils/pakistan';
 
 export type OrderStatus = 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
@@ -90,6 +94,9 @@ interface StoreContextType {
 
   config: StoreConfig;
   updateConfig: (updates: Partial<StoreConfig>) => void;
+  updateTickerConfig: (
+    updater: Partial<TickerConfig> | ((prev: TickerConfig) => TickerConfig)
+  ) => void;
   getShippingFee: (subtotal: number, city?: string) => number;
 }
 
@@ -157,6 +164,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...defaultStoreConfig,
           ...parsed,
           announcement: { ...defaultStoreConfig.announcement, ...(parsed.announcement || {}) },
+          ticker: normalizeTickerConfig(parsed.ticker),
           bankDetails: { ...defaultStoreConfig.bankDetails, ...(parsed.bankDetails || {}) },
           socialLinks: { ...defaultStoreConfig.socialLinks, ...(parsed.socialLinks || {}) },
           paymentMethods: Array.isArray(parsed.paymentMethods)
@@ -286,6 +294,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setConfig((prev) => ({
       ...prev,
       ...updates,
+      ticker: updates.ticker ? normalizeTickerConfig(updates.ticker) : prev.ticker,
       allPhonesDisplay:
         updates.phoneDisplay || updates.secondaryPhoneDisplay
           ? [updates.phoneDisplay ?? prev.phoneDisplay, updates.secondaryPhoneDisplay ?? prev.secondaryPhoneDisplay]
@@ -293,6 +302,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               .join(' / ')
           : prev.allPhonesDisplay,
     }));
+  };
+
+  /**
+   * Local browser storage update for news ticker headlines and playback settings.
+   * To sync announcements globally across all customers, replace the persistence
+   * layer inside StoreContext with a central REST/database endpoint.
+   */
+  const updateTickerConfig: StoreContextType['updateTickerConfig'] = (updater) => {
+    setConfig((prev) => {
+      const nextRaw =
+        typeof updater === 'function'
+          ? updater(prev.ticker)
+          : { ...prev.ticker, ...updater };
+      return {
+        ...prev,
+        ticker: normalizeTickerConfig(nextRaw),
+      };
+    });
   };
 
   const getShippingFee = (subtotal: number, city?: string) =>
@@ -342,6 +369,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         customers,
         config,
         updateConfig,
+        updateTickerConfig,
         getShippingFee,
       }}
     >

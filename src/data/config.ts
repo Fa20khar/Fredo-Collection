@@ -1,3 +1,5 @@
+import { TickerConfig, defaultTickerConfig } from './tickerDefaults';
+
 export interface PaymentMethodConfig {
   id: 'cod' | 'bank_transfer' | 'jazzcash' | 'easypaisa';
   label: string;
@@ -41,6 +43,7 @@ export interface StoreConfig {
     en: string;
     ur: string;
   };
+  ticker: TickerConfig;
   estimatedDeliveryFee: number;
   freeDeliveryThreshold: number;
   deliveryAvailable: boolean;
@@ -70,6 +73,7 @@ export const defaultStoreConfig: StoreConfig = {
     en: 'Welcome to VELMORA – Discover Your Everyday Elegance.',
     ur: 'ویلمورا میں خوش آمدید — اپنی روزمرہ خوبصورتی دریافت کریں۔',
   },
+  ticker: defaultTickerConfig,
   estimatedDeliveryFee: 250,
   freeDeliveryThreshold: 6000,
   deliveryAvailable: true,
