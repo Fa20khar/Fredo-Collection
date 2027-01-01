@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
   MapPin,
@@ -10,7 +11,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Copy,
-  Check,
   AlertTriangle,
   ExternalLink,
 } from 'lucide-react';
@@ -19,6 +19,8 @@ import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { formatPKR } from '../utils/currency';
 import { getColorHex, isLightColor } from '../utils/colors';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
+import { AnimatedButton, ButtonStatus } from './motion/MotionPrimitives';
 import {
   buildWhatsAppOrderMessage,
   generateWhatsAppOrderUrl,
@@ -55,7 +57,8 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [popupBlocked, setPopupBlocked] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<ButtonStatus>('idle');
+  const reducedMotion = useReducedMotion();
 
   const feeConfigured =
     typeof config.estimatedDeliveryFee === 'number' &&
@@ -103,8 +106,6 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
     [orderDetails, config.whatsappNumber]
   );
 
-  if (!isOpen) return null;
-
   const validate = () => {
     const errs: Record<string, string> = {};
     if (!customerName.trim()) {
@@ -146,20 +147,23 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
   };
 
   const handleCopyMessage = async () => {
+    setCopyStatus('loading');
     try {
       await navigator.clipboard.writeText(messagePreview);
-      setCopied(true);
+      setCopyStatus('success');
       showToast('Order message copied to clipboard.');
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopyStatus('idle'), 2000);
     } catch {
+      setCopyStatus('error');
       showToast('Could not copy automatically. Please select the text and copy manually.', 'error');
+      window.setTimeout(() => setCopyStatus('idle'), 2200);
     }
   };
 
   const handleResetAndClose = () => {
     setStep('details');
     setPopupBlocked(false);
-    setCopied(false);
+    setCopyStatus('idle');
     onClose();
   };
 
@@ -167,21 +171,34 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
     clearCart();
     setStep('details');
     setPopupBlocked(false);
-    setCopied(false);
+    setCopyStatus('idle');
     onClose();
     closeDrawer();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={handleResetAndClose} />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={handleResetAndClose}
+          />
 
-      <div
-        className="relative w-full max-w-2xl bg-white border border-[#E6E3DA] overflow-hidden z-10 my-4 sm:my-8"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Order via WhatsApp"
-      >
+          <motion.div
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 6 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="relative w-full max-w-2xl bg-white border border-[#E6E3DA] overflow-hidden z-10 my-4 sm:my-8"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Order via WhatsApp"
+          >
         {/* Header */}
         <div className="bg-[#022C22] text-white p-4 sm:p-5 flex items-center justify-between border-b border-[#D4AF37]/30">
           <div className="flex items-center gap-3 min-w-0">
@@ -539,14 +556,18 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                   <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
                     WhatsApp Message Preview
                   </span>
-                  <button
+                  <AnimatedButton
                     type="button"
+                    status={copyStatus}
+                    loadingLabel="Copying..."
+                    successLabel="Copied"
+                    errorLabel="Retry"
                     onClick={handleCopyMessage}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#064E3B] hover:underline cursor-pointer"
+                    icon={<Copy className="w-3.5 h-3.5" />}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#064E3B] hover:underline px-2 py-1"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Copied' : 'Copy Message'}</span>
-                  </button>
+                    Copy Message
+                  </AnimatedButton>
                 </div>
                 <pre className="p-3 bg-[#F8F7F2] border border-[#E6E3DA] text-[11px] text-[#0B0B0B] whitespace-pre-wrap font-sans max-h-40 overflow-y-auto leading-relaxed">
                   {messagePreview}
@@ -602,14 +623,18 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                   <ExternalLink className="w-4 h-4 text-[#D4AF37]" />
                   <span>Open WhatsApp</span>
                 </a>
-                <button
+                <AnimatedButton
                   type="button"
+                  status={copyStatus}
+                  loadingLabel="Copying..."
+                  successLabel="Message Copied"
+                  errorLabel="Copy Failed"
                   onClick={handleCopyMessage}
-                  className="w-full sm:w-auto min-h-[46px] px-5 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                  icon={<Copy className="w-4 h-4" />}
+                  className="w-full sm:w-auto min-h-[46px] px-5 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase"
                 >
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  <span>{copied ? 'Message Copied' : 'Copy Message'}</span>
-                </button>
+                  Copy Message
+                </AnimatedButton>
               </div>
 
               <div className="pt-4 border-t border-[#E6E3DA] flex flex-col sm:flex-row items-center justify-center gap-3 text-xs">
@@ -632,7 +657,9 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };

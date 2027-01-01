@@ -6,6 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { QuickViewModal } from '../components/QuickViewModal';
 import { formatPKR } from '../utils/currency';
+import { AnimatedTabPill, ToggleSquashSwitch } from '../components/motion/MotionPrimitives';
 
 export const Shop: React.FC = () => {
   const { products } = useStore();
@@ -260,31 +261,21 @@ export const Shop: React.FC = () => {
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#777777] mb-2.5">
                 Department
               </p>
-              <div className="grid grid-cols-3 gap-1 bg-[#F8F7F2] p-1 border border-[#E6E3DA]">
-                {(
-                  [
-                    { id: 'all', label: 'All' },
-                    { id: 'gents', label: 'Men' },
-                    { id: 'ladies', label: 'Women' },
-                  ] as const
-                ).map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedGender(g.id);
-                      setSelectedCategory('all');
-                    }}
-                    className={`py-2 text-xs font-medium transition-colors cursor-pointer ${
-                      selectedGender === g.id
-                        ? 'bg-[#064E3B] text-white'
-                        : 'text-[#0B0B0B] hover:bg-white'
-                    }`}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
+              <AnimatedTabPill
+                layoutId="shop-department-tabs"
+                ariaLabel="Filter by department"
+                variant="segmented"
+                activeTab={selectedGender}
+                onChange={(g) => {
+                  setSelectedGender(g);
+                  setSelectedCategory('all');
+                }}
+                tabs={[
+                  { id: 'all', label: 'All' },
+                  { id: 'gents', label: 'Men' },
+                  { id: 'ladies', label: 'Women' },
+                ]}
+              />
             </div>
 
             {/* Dynamic Inventory Categories */}
@@ -381,15 +372,11 @@ export const Shop: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-[#E6E3DA]">
-              <label className="flex items-center gap-2 text-xs text-[#0B0B0B] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={onlyInStock}
-                  onChange={(e) => setOnlyInStock(e.target.checked)}
-                  className="accent-[#064E3B]"
-                />
-                <span>In stock only</span>
-              </label>
+              <ToggleSquashSwitch
+                checked={onlyInStock}
+                onChange={setOnlyInStock}
+                label="In stock only"
+              />
             </div>
 
             <div className="lg:hidden pt-2">

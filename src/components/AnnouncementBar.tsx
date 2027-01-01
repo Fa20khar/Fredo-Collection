@@ -2,6 +2,7 @@ import React from 'react';
 import { Phone, Globe } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useLanguage } from '../context/LanguageContext';
+import { SquashTrigger } from './motion/MotionPrimitives';
 
 export const AnnouncementBar: React.FC = () => {
   const { config } = useStore();
@@ -39,15 +40,16 @@ export const AnnouncementBar: React.FC = () => {
 
         {/* Language Toggle (ready for optional Urdu support) */}
         <div className="flex items-center gap-3">
-          <button
-            type="button"
+          <SquashTrigger
+            squashKey={language}
             onClick={toggleLanguage}
-            className="flex items-center gap-1.5 text-white/80 hover:text-[#D4AF37] text-xs cursor-pointer tracking-wider font-medium transition-colors"
+            aria-label={language === 'en' ? 'Switch language to Urdu' : 'Switch language to English'}
+            className="flex items-center gap-1.5 text-white/80 hover:text-[#D4AF37] text-xs cursor-pointer tracking-wider font-medium transition-colors px-2 py-0.5 rounded-full hover:bg-white/5"
             title="Switch Language"
           >
             <Globe className="w-3 h-3 text-[#D4AF37]" />
             <span>{language === 'en' ? 'اردو' : 'English'}</span>
-          </button>
+          </SquashTrigger>
         </div>
       </div>
     </div>

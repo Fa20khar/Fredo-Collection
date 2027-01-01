@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import { StoreProvider } from './context/StoreContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -25,43 +26,45 @@ import { NotFound } from './pages/NotFound';
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <StoreProvider>
-        <ToastProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <BrowserRouter>
-                <ScrollToTop />
-                <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#0B0B0B]">
-                  <AnnouncementBar />
-                  <Navbar />
+    <MotionConfig reducedMotion="user">
+      <LanguageProvider>
+        <StoreProvider>
+          <ToastProvider>
+            <CartProvider>
+              <WishlistProvider>
+                <BrowserRouter>
+                  <ScrollToTop />
+                  <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#0B0B0B]">
+                    <AnnouncementBar />
+                    <Navbar />
 
-                  <div className="flex-1">
-                    <Routes>
-                      <Route path="/" element={<Home />} />
-                      <Route path="/shop" element={<Shop />} />
-                      <Route path="/product/:id" element={<ProductDetails />} />
-                      <Route path="/cart" element={<CartPage />} />
-                      <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmation />} />
-                      <Route path="/wishlist" element={<WishlistPage />} />
-                      <Route path="/about" element={<About />} />
-                      <Route path="/contact" element={<Contact />} />
-                      <Route path="/support" element={<Support />} />
-                      <Route path="/faqs" element={<Support />} />
-                      <Route path="/admin" element={<Admin />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
+                    <div className="flex-1">
+                      <Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/shop" element={<Shop />} />
+                        <Route path="/product/:id" element={<ProductDetails />} />
+                        <Route path="/cart" element={<CartPage />} />
+                        <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmation />} />
+                        <Route path="/wishlist" element={<WishlistPage />} />
+                        <Route path="/about" element={<About />} />
+                        <Route path="/contact" element={<Contact />} />
+                        <Route path="/support" element={<Support />} />
+                        <Route path="/faqs" element={<Support />} />
+                        <Route path="/admin" element={<Admin />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </div>
+
+                    <CartDrawer />
+                    <WhatsAppFloatingButton />
+                    <Footer />
                   </div>
-
-                  <CartDrawer />
-                  <WhatsAppFloatingButton />
-                  <Footer />
-                </div>
-              </BrowserRouter>
-            </WishlistProvider>
-          </CartProvider>
-        </ToastProvider>
-      </StoreProvider>
-    </LanguageProvider>
+                </BrowserRouter>
+              </WishlistProvider>
+            </CartProvider>
+          </ToastProvider>
+        </StoreProvider>
+      </LanguageProvider>
+    </MotionConfig>
   );
 }

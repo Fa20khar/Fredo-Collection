@@ -11,6 +11,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { Product } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { imageAssets } from '../data/imageAssets';
+import { AnimatedTabPill } from '../components/motion/MotionPrimitives';
 
 export const Home: React.FC = () => {
   const { products } = useStore();
@@ -117,31 +118,20 @@ export const Home: React.FC = () => {
 
           {/* Filter Tabs & Sort */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 mb-8 border-b border-[#E6E3DA]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'gents', label: 'Men' },
-                  { id: 'ladies', label: 'Women' },
-                  { id: 'new', label: 'New Arrivals' },
-                  { id: 'bestsellers', label: 'Best Sellers' },
-                  { id: 'sale', label: 'Sale' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setHomeCategory(tab.id)}
-                  className={`px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase border transition-colors cursor-pointer ${
-                    homeCategory === tab.id
-                      ? 'bg-[#064E3B] text-white border-[#064E3B]'
-                      : 'bg-white text-[#0B0B0B] border-[#E6E3DA] hover:border-[#064E3B]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <AnimatedTabPill
+              layoutId="home-collection-tabs"
+              ariaLabel="Filter collection"
+              activeTab={homeCategory}
+              onChange={(tab) => setHomeCategory(tab)}
+              tabs={[
+                { id: 'all', label: 'All' },
+                { id: 'gents', label: 'Men' },
+                { id: 'ladies', label: 'Women' },
+                { id: 'new', label: 'New Arrivals' },
+                { id: 'bestsellers', label: 'Best Sellers' },
+                { id: 'sale', label: 'Sale' },
+              ]}
+            />
 
             <div className="flex items-center gap-2 text-xs self-end md:self-auto">
               <span className="text-[#777777] whitespace-nowrap">Sort by:</span>

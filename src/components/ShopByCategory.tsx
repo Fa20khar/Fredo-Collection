@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useVelocityTilt } from '../hooks/useMotionPrefs';
+import { ShimmerImage } from './motion/MotionPrimitives';
 
 const EDITORIAL_CATEGORIES = [
   {
@@ -33,6 +35,43 @@ const EDITORIAL_CATEGORIES = [
   },
 ];
 
+const CategoryTiltCard: React.FC<{ item: (typeof EDITORIAL_CATEGORIES)[number] }> = ({ item }) => {
+  const { ref, tiltHandlers } = useVelocityTilt<HTMLAnchorElement>({
+    maxTilt: 3.8,
+    perspective: 1000,
+    scale: 1.006,
+  });
+
+  return (
+    <Link
+      ref={ref}
+      {...tiltHandlers}
+      to={item.href}
+      className="group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/50 transition-colors overflow-hidden will-change-transform"
+    >
+      <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
+        <ShimmerImage
+          src={item.image}
+          fallbackSrc={item.fallback}
+          alt={item.title}
+          loading="lazy"
+          wrapperClassName="w-full h-full"
+          className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#022C22]/75 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute bottom-5 left-5 right-5 text-white pointer-events-none">
+          <h3 className="font-serif text-xl font-normal text-white">{item.title}</h3>
+          <p className="text-xs text-white/80 mt-1 line-clamp-1">{item.subtitle}</p>
+        </div>
+      </div>
+      <div className="px-5 py-3.5 flex items-center justify-between text-[11px] font-semibold tracking-[0.16em] uppercase text-[#064E3B] group-hover:text-[#C5A45A] transition-colors">
+        <span>Explore</span>
+        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+      </div>
+    </Link>
+  );
+};
+
 export const ShopByCategory: React.FC = () => {
   return (
     <section className="py-16 sm:py-24 bg-[#F8F7F2]">
@@ -57,37 +96,7 @@ export const ShopByCategory: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
           {EDITORIAL_CATEGORIES.map((item) => (
-            <Link
-              key={item.title}
-              to={item.href}
-              className="group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/50 transition-colors overflow-hidden"
-            >
-              <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
-                <img
-                  src={item.image}
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = item.fallback;
-                  }}
-                  alt={item.title}
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#022C22]/75 via-transparent to-transparent" />
-                <div className="absolute bottom-5 left-5 right-5 text-white">
-                  <h3 className="font-serif text-xl font-normal text-white">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-white/80 mt-1 line-clamp-1">
-                    {item.subtitle}
-                  </p>
-                </div>
-              </div>
-              <div className="px-5 py-3.5 flex items-center justify-between text-[11px] font-semibold tracking-[0.16em] uppercase text-[#064E3B] group-hover:text-[#C5A45A] transition-colors">
-                <span>Explore</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
+            <CategoryTiltCard key={item.title} item={item} />
           ))}
         </div>
       </div>

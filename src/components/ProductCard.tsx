@@ -1,10 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Eye, ShoppingBag } from 'lucide-react';
+import { Eye, ShoppingBag } from 'lucide-react';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useVelocityTilt } from '../hooks/useMotionPrefs';
+import {
+  LiquidWishlistButton,
+  ShimmerImage,
+  AnimatedButton,
+  ButtonStatus,
+} from './motion/MotionPrimitives';
 
 interface ProductCardProps {
   product: Product;
@@ -15,13 +22,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
   const inWishlist = isInWishlist(product.id);
+  const { ref: cardRef, tiltHandlers } = useVelocityTilt<HTMLElement>({
+    maxTilt: 4.2,
+    perspective: 960,
+    scale: 1.006,
+  });
+  const [bagStatus, setBagStatus] = useState<ButtonStatus>('idle');
+
+  const fallbackImg =
+    product.gender === 'ladies'
+      ? '/images/ladies_bin_saeed.jpg'
+      : '/images/gents_wool_shadar.jpg';
 
   const handleAddToBag = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const defaultSize = product.availableSizes[0] || 'Standard';
     const defaultColor = product.availableColors[0];
-    addToCart(product, defaultSize, defaultColor, 1);
+    const ok = addToCart(product, defaultSize, defaultColor, 1);
+    setBagStatus(ok ? 'success' : 'error');
+    window.setTimeout(() => setBagStatus('idle'), 950);
   };
 
   const handleWishlistToggle = (e: React.MouseEvent) => {
@@ -37,22 +57,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
   };
 
   return (
-    <article className="group relative flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden">
-      {/* Product Image */}
+    <article
+      ref={cardRef}
+      {...tiltHandlers}
+      className="group relative flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
+    >
+      {/* Product Image with subtle shimmer handoff */}
       <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
         <Link to={`/product/${product.id}`} className="block w-full h-full">
-          <img
+          <ShimmerImage
             src={product.images[0]}
-            onError={(e) => {
-              const fallback =
-                product.gender === 'ladies'
-                  ? '/images/ladies_bin_saeed.jpg'
-                  : '/images/gents_wool_shadar.jpg';
-              (e.target as HTMLImageElement).src = fallback;
-            }}
+            fallbackSrc={fallbackImg}
             alt={product.name}
-            referrerPolicy="no-referrer"
             loading="lazy"
+            wrapperClassName="w-full h-full"
             className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-104"
           />
         </Link>
@@ -71,41 +89,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
           )}
         </div>
 
-        {/* Wishlist Toggle */}
-        <button
-          type="button"
-          onClick={handleWishlistToggle}
-          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-          className={`absolute top-3 right-3 p-2 transition-colors z-10 cursor-pointer ${
-            inWishlist
-              ? 'bg-white text-[#9B1C1C]'
-              : 'bg-white/85 text-[#0B0B0B] hover:text-[#9B1C1C] hover:bg-white'
+        {/* Liquid Heart Wishlist Toggle */}
+        <LiquidWishlistButton
+          active={inWishlist}
+          onToggle={handleWishlistToggle}
+          ariaLabel={inWishlist ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          size="md"
+          className={`absolute top-3 right-3 p-2 z-10 transition-colors ${
+            inWishlist ? 'bg-white shadow-xs' : 'bg-white/88 hover:bg-white'
           }`}
-        >
-          <Heart className={`w-4 h-4 stroke-[1.6] ${inWishlist ? 'fill-current' : ''}`} />
-        </button>
+        />
 
         {/* Desktop Quick Actions */}
-        <div className="absolute inset-x-3 bottom-3 hidden sm:flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+        <div className="absolute inset-x-3 bottom-3 hidden sm:flex items-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 z-10">
           {onQuickView && (
             <button
               type="button"
               onClick={handleQuickViewClick}
               className="py-2.5 px-3 bg-white/95 hover:bg-white text-[#0B0B0B] text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              aria-label="Quick view"
+              aria-label={`Quick view ${product.name}`}
             >
               <Eye className="w-3.5 h-3.5 text-[#064E3B]" />
               <span>View</span>
             </button>
           )}
-          <button
+          <AnimatedButton
             type="button"
+            status={bagStatus}
+            successLabel="Added"
+            errorLabel="Limit"
             onClick={handleAddToBag}
-            className="flex-1 py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            icon={<ShoppingBag className="w-3.5 h-3.5" />}
+            className="flex-1 py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase"
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Add to Bag</span>
-          </button>
+            Add to Bag
+          </AnimatedButton>
         </div>
       </div>
 
@@ -147,14 +165,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
           </p>
 
           {/* Mobile Add to Bag */}
-          <button
+          <AnimatedButton
             type="button"
+            status={bagStatus}
+            successLabel="Added"
+            errorLabel="Limit"
             onClick={handleAddToBag}
-            className="sm:hidden w-full py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            icon={<ShoppingBag className="w-3.5 h-3.5" />}
+            className="sm:hidden w-full py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase"
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Add to Bag</span>
-          </button>
+            Add to Bag
+          </AnimatedButton>
         </div>
       </div>
     </article>

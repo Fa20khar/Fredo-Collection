@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Trash2, ShoppingBag, ArrowRight, MessageCircle, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatPKR } from '../utils/currency';
 import { getColorHex, isLightColor } from '../utils/colors';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
+import { ShimmerImage } from './motion/MotionPrimitives';
 import { WhatsAppOrderModal } from './WhatsAppOrderModal';
 
 export const CartDrawer: React.FC = () => {
@@ -22,19 +25,30 @@ export const CartDrawer: React.FC = () => {
   } = useCart();
 
   const [orderModalOpen, setOrderModalOpen] = useState(false);
-
-  if (!isDrawerOpen) return null;
+  const reducedMotion = useReducedMotion();
 
   return (
     <>
-      <div className="fixed inset-0 z-50 overflow-hidden">
-        <div
-          className="fixed inset-0 bg-black/55 backdrop-blur-xs"
-          onClick={closeDrawer}
-        />
+      <AnimatePresence>
+        {isDrawerOpen && (
+          <div className="fixed inset-0 z-50 overflow-hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0.01 : 0.22 }}
+              className="fixed inset-0 bg-black/55 backdrop-blur-xs"
+              onClick={closeDrawer}
+            />
 
-        <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
-          <div className="w-screen max-w-md bg-white flex flex-col justify-between border-l border-[#E6E3DA]">
+            <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
+              <motion.div
+                initial={reducedMotion ? { opacity: 0 } : { x: '100%' }}
+                animate={reducedMotion ? { opacity: 1 } : { x: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
+                transition={{ duration: reducedMotion ? 0.01 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+                className="w-screen max-w-md bg-white flex flex-col justify-between border-l border-[#E6E3DA]"
+              >
             {/* Header */}
             <div className="p-5 border-b border-[#E6E3DA] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -113,11 +127,11 @@ export const CartDrawer: React.FC = () => {
                         onClick={closeDrawer}
                         className="shrink-0"
                       >
-                        <img
+                        <ShimmerImage
                           src={item.image}
                           alt={item.name}
-                          referrerPolicy="no-referrer"
-                          className="w-18 h-24 object-cover object-top bg-[#F8F7F2]"
+                          wrapperClassName="w-18 h-24 bg-[#F8F7F2]"
+                          className="w-full h-full object-cover object-top"
                         />
                       </Link>
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
@@ -252,9 +266,11 @@ export const CartDrawer: React.FC = () => {
                 </p>
               </div>
             )}
+              </motion.div>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+      </AnimatePresence>
 
       <WhatsAppOrderModal
         isOpen={orderModalOpen}

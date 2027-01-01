@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  Heart,
   ShoppingBag,
   MessageCircle,
   Truck,
@@ -10,7 +9,10 @@ import {
   Check,
   ChevronRight,
   Ruler,
+  MoreHorizontal,
+  Link2,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Product } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
@@ -23,6 +25,13 @@ import { ProductCard } from '../components/ProductCard';
 import { QuickViewModal } from '../components/QuickViewModal';
 import { SizeGuideModal } from '../components/SizeGuideModal';
 import { ProductGallery } from '../components/ProductGallery';
+import {
+  AnimatedTabPill,
+  AnimatedButton,
+  LiquidWishlistButton,
+  OriginAwareMenu,
+} from '../components/motion/MotionPrimitives';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
 
 const RECENTLY_VIEWED_KEY = 'velmora_recently_viewed_v1';
 
@@ -45,6 +54,7 @@ export const ProductDetails: React.FC = () => {
   const [justAdded, setJustAdded] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>([]);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -169,6 +179,15 @@ export const ProductDetails: React.FC = () => {
     }
   };
 
+  const handleCopyProductLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast('Product link copied to clipboard.');
+    } catch {
+      showToast('Could not copy link automatically.', 'error');
+    }
+  };
+
   const relatedProducts = products
     .filter((p) => p.id !== product.id && (p.category === product.category || p.gender === product.gender))
     .slice(0, 4);
@@ -229,9 +248,48 @@ export const ProductDetails: React.FC = () => {
                 )}
               </div>
 
-              <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] mt-2 leading-tight text-balance">
-                {product.name}
-              </h1>
+              <div className="flex items-start justify-between gap-3 mt-2">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] leading-tight text-balance">
+                  {product.name}
+                </h1>
+                <OriginAwareMenu
+                  align="end"
+                  title="Product Actions"
+                  items={[
+                    {
+                      id: 'copy-link',
+                      label: 'Copy Product Link',
+                      description: 'Share this piece with friends or family',
+                      icon: <Link2 className="w-3.5 h-3.5" />,
+                      onSelect: handleCopyProductLink,
+                    },
+                    {
+                      id: 'size-guide',
+                      label: 'Open Size Guide',
+                      description: 'Measurements & fit tips',
+                      icon: <Ruler className="w-3.5 h-3.5" />,
+                      onSelect: () => setIsSizeGuideOpen(true),
+                    },
+                    {
+                      id: 'wa-ask',
+                      label: 'Ask on WhatsApp',
+                      description: 'Direct fabric or sizing inquiry',
+                      icon: <MessageCircle className="w-3.5 h-3.5" />,
+                      onSelect: handleWhatsAppInquiry,
+                    },
+                  ]}
+                  trigger={(triggerProps) => (
+                    <button
+                      {...triggerProps}
+                      type="button"
+                      aria-label="More product actions"
+                      className="p-2 border border-[#E6E3DA] hover:border-[#064E3B] text-[#6B7280] hover:text-[#064E3B] transition-colors shrink-0 cursor-pointer"
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </button>
+                  )}
+                />
+              </div>
 
               <div className="mt-4 flex items-baseline gap-3 flex-wrap">
                 <span className="text-2xl sm:text-3xl font-semibold text-[#064E3B] tabular-nums">
@@ -396,37 +454,27 @@ export const ProductDetails: React.FC = () => {
                   </button>
                 </div>
 
-                <button
+                <AnimatedButton
                   type="button"
+                  status={justAdded ? 'success' : 'idle'}
+                  successLabel="Added to Bag"
                   onClick={handleAddToCart}
                   disabled={isOutOfStock}
-                  className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  icon={<ShoppingBag className="w-4 h-4" />}
+                  className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase"
                 >
-                  {justAdded ? (
-                    <>
-                      <Check className="w-4 h-4 text-[#D4AF37]" />
-                      <span>Added to Bag</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
-                    </>
-                  )}
-                </button>
+                  {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
+                </AnimatedButton>
 
-                <button
-                  type="button"
-                  onClick={() => toggleWishlist(product.id)}
-                  aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-                  className={`w-12 min-h-[48px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                    inWishlist
-                      ? 'border-[#9B1C1C]/40 bg-red-50 text-[#9B1C1C]'
-                      : 'border-[#E6E3DA] text-[#6B7280] hover:text-[#9B1C1C]'
+                <LiquidWishlistButton
+                  active={inWishlist}
+                  onToggle={() => toggleWishlist(product.id)}
+                  ariaLabel={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                  size="lg"
+                  className={`w-12 min-h-[48px] border shrink-0 ${
+                    inWishlist ? 'border-[#D4AF37]/70 bg-[#F8F7F2]' : 'border-[#E6E3DA]'
                   }`}
-                >
-                  <Heart className={`w-4.5 h-4.5 ${inWishlist ? 'fill-current' : ''}`} />
-                </button>
+                />
               </div>
 
               <button
@@ -484,48 +532,49 @@ export const ProductDetails: React.FC = () => {
 
             {/* Tabs */}
             <div className="pt-5 border-t border-[#E6E3DA]">
-              <div className="flex items-center gap-6 border-b border-[#E6E3DA] text-xs font-semibold uppercase tracking-[0.12em] overflow-x-auto">
-                {(['description', 'care', 'delivery'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setActiveTab(tab)}
-                    className={`pb-3 whitespace-nowrap shrink-0 transition-colors relative cursor-pointer ${
-                      activeTab === tab ? 'text-[#064E3B]' : 'text-[#6B7280] hover:text-[#0B0B0B]'
-                    }`}
-                  >
-                    {tab === 'description'
-                      ? 'Details'
-                      : tab === 'care'
-                        ? 'Fabric & Care'
-                        : 'Delivery'}
-                    {activeTab === tab && (
-                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#D4AF37]" />
-                    )}
-                  </button>
-                ))}
-              </div>
+              <AnimatedTabPill
+                layoutId="product-info-tabs"
+                ariaLabel="Product information tabs"
+                variant="underline"
+                activeTab={activeTab}
+                onChange={(t) => setActiveTab(t)}
+                tabs={[
+                  { id: 'description', label: 'Details' },
+                  { id: 'care', label: 'Fabric & Care' },
+                  { id: 'delivery', label: 'Delivery' },
+                ]}
+              />
 
-              <div className="pt-4 text-sm text-[#6B7280] leading-relaxed">
-                {activeTab === 'description' && <p>{product.description}</p>}
-                {activeTab === 'care' && (
-                  <ul className="space-y-1.5 list-disc list-inside">
-                    {product.careInstructions.map((inst, i) => (
-                      <li key={i}>{inst}</li>
-                    ))}
-                  </ul>
-                )}
-                {activeTab === 'delivery' && (
-                  <div className="space-y-2 text-xs sm:text-sm">
-                    <p>Estimated nationwide delivery: <strong className="text-[#0B0B0B]">{config.deliveryEstimatedDays}</strong>.</p>
-                    <p>Dispatch method: {config.deliveryMethod}.</p>
-                    <p>
-                      {feeConfigured
-                        ? `Flat delivery fee is ${formatPKR(config.estimatedDeliveryFee)}${config.freeDeliveryThreshold > 0 ? ` (free over ${formatPKR(config.freeDeliveryThreshold)})` : ''}. City-specific charges, if any, are confirmed before dispatch.`
-                        : 'Delivery charges will be confirmed on WhatsApp before your order is dispatched.'}
-                    </p>
-                  </div>
-                )}
+              <div className="pt-4 text-sm text-[#6B7280] leading-relaxed min-h-[72px]">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeTab}
+                    initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 4 }}
+                    animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: reducedMotion ? 0.01 : 0.16 }}
+                  >
+                    {activeTab === 'description' && <p>{product.description}</p>}
+                    {activeTab === 'care' && (
+                      <ul className="space-y-1.5 list-disc list-inside">
+                        {product.careInstructions.map((inst, i) => (
+                          <li key={i}>{inst}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {activeTab === 'delivery' && (
+                      <div className="space-y-2 text-xs sm:text-sm">
+                        <p>Estimated nationwide delivery: <strong className="text-[#0B0B0B]">{config.deliveryEstimatedDays}</strong>.</p>
+                        <p>Dispatch method: {config.deliveryMethod}.</p>
+                        <p>
+                          {feeConfigured
+                            ? `Flat delivery fee is ${formatPKR(config.estimatedDeliveryFee)}${config.freeDeliveryThreshold > 0 ? ` (free over ${formatPKR(config.freeDeliveryThreshold)})` : ''}. City-specific charges, if any, are confirmed before dispatch.`
+                            : 'Delivery charges will be confirmed on WhatsApp before your order is dispatched.'}
+                        </p>
+                      </div>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
           </div>

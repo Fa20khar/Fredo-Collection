@@ -14,11 +14,19 @@ import {
   AlertTriangle,
   ExternalLink,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '../context/CartContext';
 import { useStore, PaymentMethodId } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { formatPKR } from '../utils/currency';
 import { getColorHex, isLightColor } from '../utils/colors';
+import {
+  HoldToConfirm,
+  AnimatedButton,
+  ButtonStatus,
+  ShimmerImage,
+} from '../components/motion/MotionPrimitives';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
 import {
   buildWhatsAppOrderMessage,
   generateWhatsAppOrderUrl,
@@ -51,7 +59,8 @@ export const CartPage: React.FC = () => {
   // Stepped WhatsApp Checkout
   const [step, setStep] = useState<CheckoutStep>('details');
   const [popupBlocked, setPopupBlocked] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<ButtonStatus>('idle');
+  const reducedMotion = useReducedMotion();
 
   // Customer Delivery Information
   const [fullName, setFullName] = useState('');
@@ -266,13 +275,16 @@ export const CartPage: React.FC = () => {
   };
 
   const handleCopyMessage = async () => {
+    setCopyStatus('loading');
     try {
       await navigator.clipboard.writeText(messagePreview);
-      setCopied(true);
+      setCopyStatus('success');
       showToast('WhatsApp order message copied to clipboard.');
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopyStatus('idle'), 2000);
     } catch {
+      setCopyStatus('error');
       showToast('Could not copy automatically. Please copy the text manually.', 'error');
+      window.setTimeout(() => setCopyStatus('idle'), 2200);
     }
   };
 
@@ -310,16 +322,17 @@ export const CartPage: React.FC = () => {
               Shopping Bag &amp; Delivery
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={() => {
+          <HoldToConfirm
+            onConfirm={() => {
               clearCart();
               showToast('Shopping bag cleared.', 'info');
             }}
-            className="text-xs text-[#9B1C1C] hover:underline font-medium self-start sm:self-auto cursor-pointer"
-          >
-            Clear Bag
-          </button>
+            label="Hold to Clear Bag"
+            holdingLabel="Keep holding..."
+            confirmedLabel="Bag Cleared"
+            helperText="Press & hold to empty your entire bag"
+            variant="subtle"
+          />
         </div>
 
         {/* Stepped Checkout Progress Bar */}
@@ -348,6 +361,15 @@ export const CartPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column */}
           <div className="lg:col-span-7 space-y-6">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={step}
+                initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+                animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: reducedMotion ? 0.01 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-6"
+              >
             {step === 'details' && (
               <>
                 <div className="bg-white border border-[#E6E3DA] p-5 sm:p-8 space-y-5">
@@ -676,14 +698,18 @@ export const CartPage: React.FC = () => {
                     <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
                       Generated WhatsApp Message Preview
                     </span>
-                    <button
+                    <AnimatedButton
                       type="button"
+                      status={copyStatus}
+                      loadingLabel="Copying..."
+                      successLabel="Copied"
+                      errorLabel="Retry Copy"
                       onClick={handleCopyMessage}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#064E3B] hover:underline cursor-pointer"
+                      icon={<Copy className="w-3.5 h-3.5" />}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#064E3B] hover:underline px-2 py-1"
                     >
-                      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copied ? 'Copied' : 'Copy'}</span>
-                    </button>
+                      Copy
+                    </AnimatedButton>
                   </div>
                   <pre className="p-4 bg-[#F8F7F2] border border-[#E6E3DA] text-xs text-[#0B0B0B] whitespace-pre-wrap font-sans max-h-64 overflow-y-auto leading-relaxed">
                     {messagePreview}
@@ -739,14 +765,18 @@ export const CartPage: React.FC = () => {
                     <ExternalLink className="w-4 h-4 text-[#D4AF37]" />
                     <span>Open WhatsApp</span>
                   </a>
-                  <button
+                  <AnimatedButton
                     type="button"
+                    status={copyStatus}
+                    loadingLabel="Copying..."
+                    successLabel="Message Copied"
+                    errorLabel="Copy Failed"
                     onClick={handleCopyMessage}
-                    className="w-full sm:w-auto min-h-[48px] px-6 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    icon={<Copy className="w-4 h-4" />}
+                    className="w-full sm:w-auto min-h-[48px] px-6 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase"
                   >
-                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    <span>{copied ? 'Message Copied' : 'Copy Message'}</span>
-                  </button>
+                    Copy Message
+                  </AnimatedButton>
                 </div>
 
                 <div className="pt-5 border-t border-[#E6E3DA] flex flex-wrap items-center justify-center gap-4 text-xs">
@@ -777,6 +807,8 @@ export const CartPage: React.FC = () => {
                 </div>
               </div>
             )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {/* Right: Sticky Order Summary */}
@@ -812,11 +844,11 @@ export const CartPage: React.FC = () => {
                 return (
                   <div key={item.cartItemId} className="py-3.5 first:pt-0 last:pb-0 flex gap-3">
                     <Link to={`/product/${item.productId}`} className="shrink-0">
-                      <img
+                      <ShimmerImage
                         src={item.image}
                         alt={item.name}
-                        referrerPolicy="no-referrer"
-                        className="w-16 h-22 object-cover object-top bg-[#F8F7F2]"
+                        wrapperClassName="w-16 h-22 bg-[#F8F7F2]"
+                        className="w-full h-full object-cover object-top"
                       />
                     </Link>
                     <div className="flex-1 min-w-0">

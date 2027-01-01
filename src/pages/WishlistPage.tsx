@@ -6,6 +6,80 @@ import { useStore } from '../context/StoreContext';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { QuickViewModal } from '../components/QuickViewModal';
+import { useVelocityTilt } from '../hooks/useMotionPrefs';
+import { HoldToConfirm, ShimmerImage } from '../components/motion/MotionPrimitives';
+
+const WishlistTiltCard: React.FC<{
+  product: Product;
+  onRemove: (id: string) => void;
+  onQuickView: (product: Product) => void;
+}> = ({ product, onRemove, onQuickView }) => {
+  const { ref, tiltHandlers } = useVelocityTilt<HTMLDivElement>({
+    maxTilt: 4,
+    perspective: 960,
+    scale: 1.005,
+  });
+
+  return (
+    <div
+      ref={ref}
+      {...tiltHandlers}
+      className="group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
+    >
+      <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
+        <Link to={`/product/${product.id}`} className="block w-full h-full">
+          <ShimmerImage
+            src={product.images[0]}
+            fallbackSrc={
+              product.gender === 'ladies'
+                ? '/images/ladies_bin_saeed.jpg'
+                : '/images/gents_wool_shadar.jpg'
+            }
+            alt={product.name}
+            wrapperClassName="w-full h-full"
+            className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+          />
+        </Link>
+        <button
+          type="button"
+          onClick={() => onRemove(product.id)}
+          aria-label={`Remove ${product.name} from wishlist`}
+          className="absolute top-3 right-3 p-2 bg-white/90 hover:bg-white text-[#9B1C1C] cursor-pointer"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+        <div>
+          <div className="text-[10px] uppercase tracking-[0.16em] text-[#777777]">
+            {product.gender === 'gents' ? 'Men' : 'Women'} · {product.categoryName}
+          </div>
+          <Link
+            to={`/product/${product.id}`}
+            className="font-serif text-base text-[#0B0B0B] hover:text-[#064E3B] block mt-1 line-clamp-2"
+          >
+            {product.name}
+          </Link>
+        </div>
+
+        <div className="pt-3 border-t border-[#E6E3DA] flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-[#064E3B] tabular-nums">
+            {formatPKR(product.price)}
+          </span>
+          <button
+            type="button"
+            onClick={() => onQuickView(product)}
+            className="px-3 py-1.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.12em] uppercase flex items-center gap-1.5 cursor-pointer"
+          >
+            <ShoppingBag className="w-3 h-3" />
+            <span>Select</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const WishlistPage: React.FC = () => {
   const { products } = useStore();
@@ -47,68 +121,24 @@ export const WishlistPage: React.FC = () => {
               Wishlist ({wishlistProducts.length})
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={clearWishlist}
-            className="text-xs text-[#9B1C1C] hover:underline font-medium self-start sm:self-auto cursor-pointer"
-          >
-            Clear Wishlist
-          </button>
+          <HoldToConfirm
+            onConfirm={clearWishlist}
+            label="Hold to Clear Wishlist"
+            holdingLabel="Keep holding..."
+            confirmedLabel="Cleared"
+            helperText="Press & hold (or use keyboard alternative) to clear saved items"
+            variant="subtle"
+          />
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {wishlistProducts.map((product) => (
-            <div
+            <WishlistTiltCard
               key={product.id}
-              className="group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden"
-            >
-              <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
-                <Link to={`/product/${product.id}`} className="block w-full h-full">
-                  <img
-                    src={product.images[0]}
-                    alt={product.name}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
-                  />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => removeFromWishlist(product.id)}
-                  aria-label="Remove from wishlist"
-                  className="absolute top-3 right-3 p-2 bg-white/90 hover:bg-white text-[#9B1C1C] cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-4 flex flex-col flex-1 justify-between gap-3">
-                <div>
-                  <div className="text-[10px] uppercase tracking-[0.16em] text-[#777777]">
-                    {product.gender === 'gents' ? 'Men' : 'Women'} · {product.categoryName}
-                  </div>
-                  <Link
-                    to={`/product/${product.id}`}
-                    className="font-serif text-base text-[#0B0B0B] hover:text-[#064E3B] block mt-1 line-clamp-2"
-                  >
-                    {product.name}
-                  </Link>
-                </div>
-
-                <div className="pt-3 border-t border-[#E6E3DA] flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[#064E3B] tabular-nums">
-                    {formatPKR(product.price)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuickViewProduct(product)}
-                    className="px-3 py-1.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.12em] uppercase flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <ShoppingBag className="w-3 h-3" />
-                    <span>Select</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+              product={product}
+              onRemove={removeFromWishlist}
+              onQuickView={setQuickViewProduct}
+            />
           ))}
         </div>
       </div>

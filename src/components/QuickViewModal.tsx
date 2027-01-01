@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Heart, ShoppingBag, MessageCircle, Check, ArrowRight, Ruler, ZoomIn } from 'lucide-react';
+import { X, ShoppingBag, MessageCircle, ArrowRight, Ruler, ZoomIn } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { getColorHex, isLightColor } from '../utils/colors';
@@ -10,6 +11,8 @@ import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { generateProductInquiryUrl, openWhatsAppSafely } from '../utils/whatsapp';
 import { SizeGuideModal } from './SizeGuideModal';
+import { LiquidWishlistButton, AnimatedButton } from './motion/MotionPrimitives';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -32,7 +35,10 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [isImageHovered, setIsImageHovered] = useState(false);
   const [imageZoomPos, setImageZoomPos] = useState({ x: 50, y: 50 });
+  const [imgLoaded, setImgLoaded] = useState(false);
   const imageContainerRef = useRef<HTMLDivElement>(null);
+  const mainImgRef = useRef<HTMLImageElement>(null);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (product) {
@@ -45,19 +51,38 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
     }
   }, [product]);
 
-  if (!isOpen || !product) return null;
+  const activeImgSrc = product ? product.images[selectedImageIndex] || product.images[0] : '';
+  useEffect(() => {
+    if (
+      mainImgRef.current &&
+      mainImgRef.current.complete &&
+      mainImgRef.current.naturalWidth > 0 &&
+      mainImgRef.current.getAttribute('src') === activeImgSrc
+    ) {
+      setImgLoaded(true);
+    } else {
+      setImgLoaded(false);
+    }
+  }, [activeImgSrc, isOpen]);
 
-  const inWishlist = isInWishlist(product.id);
-  const hasStockNumber = typeof product.stockQuantity === 'number';
-  const stockCount = hasStockNumber ? Math.max(0, product.stockQuantity!) : (product.inStock ? undefined : 0);
+  const inWishlist = product ? isInWishlist(product.id) : false;
+  const hasStockNumber = product && typeof product.stockQuantity === 'number';
+  const stockCount = product
+    ? hasStockNumber
+      ? Math.max(0, product.stockQuantity!)
+      : product.inStock
+        ? undefined
+        : 0
+    : 0;
   const isOutOfStock = stockCount === 0;
   const maxQty = typeof stockCount === 'number' && stockCount > 0 ? stockCount : undefined;
   const discountPercent =
-    product.originalPrice && product.originalPrice > product.price
+    product && product.originalPrice && product.originalPrice > product.price
       ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
       : 0;
 
   const handleSelectColor = (color: string) => {
+    if (!product) return;
     setSelectedColor(color);
     setValidationError('');
     if (product.colorImages && typeof product.colorImages[color] === 'number') {
@@ -69,6 +94,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   };
 
   const handleAddToCart = () => {
+    if (!product) return;
     if (isOutOfStock) {
       setValidationError('This item is currently out of stock.');
       return;
@@ -89,6 +115,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   };
 
   const handleWhatsAppInquiry = () => {
+    if (!product) return;
     const url = generateProductInquiryUrl(
       product.name,
       product.price,
@@ -104,10 +131,25 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
+    <AnimatePresence>
+      {isOpen && product && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          onClick={onClose}
+        />
 
-      <div className="relative w-full max-w-3xl bg-white border border-[#E6E3DA] overflow-hidden z-10 my-8">
+        <motion.div
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+          animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 6 }}
+          transition={{ duration: reducedMotion ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-3xl bg-white border border-[#E6E3DA] overflow-hidden z-10 my-8"
+        >
         <button
           type="button"
           onClick={onClose}
@@ -133,22 +175,32 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
               onMouseLeave={() => setIsImageHovered(false)}
               className="relative aspect-3/4 overflow-hidden bg-white cursor-crosshair select-none"
             >
+              {!imgLoaded && (
+                <div aria-hidden="true" className="absolute inset-0 velmora-shimmer pointer-events-none" />
+              )}
               <img
-                src={product.images[selectedImageIndex] || product.images[0]}
+                ref={mainImgRef}
+                src={activeImgSrc}
+                onLoad={() => setImgLoaded(true)}
                 onError={(e) => {
                   (e.target as HTMLImageElement).src =
                     product.gender === 'ladies'
                       ? '/images/ladies_bin_saeed.jpg'
                       : '/images/gents_wool_shadar.jpg';
+                  setImgLoaded(true);
                 }}
                 alt={product.name}
                 referrerPolicy="no-referrer"
                 style={{
                   transformOrigin: `${imageZoomPos.x}% ${imageZoomPos.y}%`,
                   transform: isImageHovered ? 'scale(2.2)' : 'scale(1)',
-                  transition: isImageHovered ? 'transform 0.08s ease-out' : 'transform 0.25s ease-out',
+                  transition: isImageHovered
+                    ? 'transform 0.08s ease-out, opacity 0.25s ease-out'
+                    : 'transform 0.25s ease-out, opacity 0.25s ease-out',
                 }}
-                className="w-full h-full object-cover object-top pointer-events-none"
+                className={`w-full h-full object-cover object-top pointer-events-none ${
+                  imgLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
               />
               {discountPercent > 0 && (
                 <span className="absolute top-3 left-3 text-[10px] font-semibold px-2 py-0.5 bg-[#9B1C1C] text-white uppercase tracking-[0.12em]">
@@ -325,37 +377,27 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
 
             <div className="pt-5 mt-5 border-t border-[#E6E3DA] space-y-2.5">
               <div className="flex items-center gap-2.5">
-                <button
+                <AnimatedButton
                   type="button"
+                  status={justAdded ? 'success' : 'idle'}
+                  successLabel="Added to Bag"
                   onClick={handleAddToCart}
                   disabled={justAdded || isOutOfStock}
-                  className="flex-1 min-h-[44px] px-4 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  icon={<ShoppingBag className="w-4 h-4" />}
+                  className="flex-1 min-h-[44px] px-4 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase"
                 >
-                  {justAdded ? (
-                    <>
-                      <Check className="w-4 h-4 text-[#D4AF37]" />
-                      <span>Added to Bag</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
-                    </>
-                  )}
-                </button>
+                  {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
+                </AnimatedButton>
 
-                <button
-                  type="button"
-                  onClick={() => toggleWishlist(product.id)}
-                  aria-label="Toggle Wishlist"
-                  className={`w-11 h-11 border flex items-center justify-center transition-colors cursor-pointer ${
-                    inWishlist
-                      ? 'border-[#9B1C1C]/40 bg-red-50 text-[#9B1C1C]'
-                      : 'border-[#E6E3DA] text-[#6B7280] hover:text-[#9B1C1C]'
+                <LiquidWishlistButton
+                  active={inWishlist}
+                  onToggle={() => toggleWishlist(product.id)}
+                  ariaLabel={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                  size="lg"
+                  className={`w-11 h-11 border shrink-0 ${
+                    inWishlist ? 'border-[#D4AF37]/70 bg-[#F8F7F2]' : 'border-[#E6E3DA]'
                   }`}
-                >
-                  <Heart className={`w-4.5 h-4.5 ${inWishlist ? 'fill-current' : ''}`} />
-                </button>
+                />
               </div>
 
               <button
@@ -380,13 +422,15 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       <SizeGuideModal
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}
         defaultGender={product.gender}
       />
-    </div>
+      </div>
+      )}
+    </AnimatePresence>
   );
 };

@@ -38,6 +38,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   const [fullscreenPan, setFullscreenPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [mainImageLoaded, setMainImageLoaded] = useState(false);
+  const mainImgRef = useRef<HTMLImageElement>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const fallbackUrl =
@@ -63,6 +65,19 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   useEffect(() => {
     setInternalIndex(0);
   }, [images]);
+
+  useEffect(() => {
+    if (
+      mainImgRef.current &&
+      mainImgRef.current.complete &&
+      mainImgRef.current.naturalWidth > 0 &&
+      mainImgRef.current.getAttribute('src') === currentImage
+    ) {
+      setMainImageLoaded(true);
+    } else {
+      setMainImageLoaded(false);
+    }
+  }, [currentImage]);
 
   useEffect(() => {
     if (!isFullscreenOpen) return;
@@ -196,20 +211,33 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
           className="group relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2] border border-[#E6E3DA] select-none cursor-crosshair"
           title="Hover to magnify fabric detail · Click for full resolution"
         >
+          {!mainImageLoaded && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 velmora-shimmer pointer-events-none z-0"
+            />
+          )}
           <img
+            ref={mainImgRef}
             key={currentImage}
             src={currentImage}
+            onLoad={() => setMainImageLoaded(true)}
             onError={(e) => {
               (e.target as HTMLImageElement).src = fallbackUrl;
+              setMainImageLoaded(true);
             }}
             alt={`${productName} view ${selectedIndex + 1}`}
             referrerPolicy="no-referrer"
             style={{
               transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
               transform: isHovered ? `scale(${zoomScale})` : 'scale(1)',
-              transition: isHovered ? 'transform 0.08s ease-out' : 'transform 0.25s ease-out',
+              transition: isHovered
+                ? 'transform 0.08s ease-out, opacity 0.28s ease-out'
+                : 'transform 0.25s ease-out, opacity 0.28s ease-out',
             }}
-            className="w-full h-full object-cover object-top will-change-transform pointer-events-none"
+            className={`w-full h-full object-cover object-top will-change-transform pointer-events-none ${
+              mainImageLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
 
           {/* Minimal Sale / Discount Tag */}

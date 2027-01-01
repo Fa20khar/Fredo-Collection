@@ -25,6 +25,13 @@ import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { COURIER_PARTNERS, PAKISTAN_MAJOR_CITIES } from '../utils/pakistan';
 import { BrandLogo } from '../components/BrandLogo';
+import {
+  AnimatedTabPill,
+  AnimatedButton,
+  ButtonStatus,
+  HoldToConfirm,
+  ToggleSquashSwitch,
+} from '../components/motion/MotionPrimitives';
 
 type AdminTab = 'products' | 'orders' | 'customers' | 'settings' | 'reports';
 
@@ -128,6 +135,7 @@ export const Admin: React.FC = () => {
   const [productForm, setProductForm] = useState<ProductFormState>(emptyProductForm);
   const [expandedCustomer, setExpandedCustomer] = useState<string | null>(null);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
+  const [saveStatus, setSaveStatus] = useState<ButtonStatus>('idle');
 
   // Local settings draft
   const [settingsDraft, setSettingsDraft] = useState(config);
@@ -260,9 +268,14 @@ export const Admin: React.FC = () => {
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveStatus('loading');
     updateConfig(settingsDraft);
+    setSaveStatus('success');
     setSettingsSavedMsg('Settings saved locally.');
-    setTimeout(() => setSettingsSavedMsg(''), 3000);
+    setTimeout(() => {
+      setSettingsSavedMsg('');
+      setSaveStatus('idle');
+    }, 2200);
   };
 
   const handleAddCityRate = () => {
@@ -374,31 +387,25 @@ export const Admin: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex overflow-x-auto border-b border-[#E6E3DA] mb-8 gap-1">
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-5 py-3.5 text-xs font-medium tracking-[0.14em] uppercase whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[#064E3B] text-[#064E3B] bg-white'
-                    : 'border-transparent text-[#777777] hover:text-[#0B0B0B]'
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-                {tab.id === 'orders' && orders.length > 0 && (
-                  <span className="ml-1 text-[10px] font-semibold text-[#064E3B] tabular-nums">
-                    ({orders.length})
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <AnimatedTabPill
+          layoutId="admin-console-tabs"
+          ariaLabel="Store console sections"
+          variant="underline"
+          activeTab={activeTab}
+          onChange={(t) => setActiveTab(t)}
+          className="mb-8"
+          tabs={tabs.map((tab) => ({
+            id: tab.id,
+            label: tab.label,
+            icon: tab.icon,
+            badge:
+              tab.id === 'orders' && orders.length > 0 ? (
+                <span className="ml-1 text-[10px] font-semibold text-[#064E3B] tabular-nums">
+                  ({orders.length})
+                </span>
+              ) : undefined,
+          }))}
+        />
 
         {/* TAB: PRODUCTS */}
         {activeTab === 'products' && (
@@ -415,16 +422,14 @@ export const Admin: React.FC = () => {
                 />
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetCatalog();
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-xs font-medium tracking-[0.14em] uppercase text-[#777777] hover:text-[#0B0B0B] hover:border-[#0B0B0B] transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Reset Default Catalog
-                </button>
+                <HoldToConfirm
+                  onConfirm={resetCatalog}
+                  label="Reset Default Catalog"
+                  holdingLabel="Keep holding..."
+                  confirmedLabel="Catalog Reset"
+                  helperText="Press & hold to restore default catalog"
+                  variant="subtle"
+                />
                 <button
                   type="button"
                   onClick={openAddProduct}
@@ -1009,20 +1014,16 @@ export const Admin: React.FC = () => {
                 </label>
               </div>
 
-              <label className="inline-flex items-center gap-2.5 text-sm text-[#0B0B0B] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settingsDraft.deliveryAvailable}
-                  onChange={(e) =>
-                    setSettingsDraft({
-                      ...settingsDraft,
-                      deliveryAvailable: e.target.checked,
-                    })
-                  }
-                  className="accent-[#064E3B]"
-                />
-                Nationwide delivery currently available
-              </label>
+              <ToggleSquashSwitch
+                checked={settingsDraft.deliveryAvailable}
+                onChange={(checked) =>
+                  setSettingsDraft({
+                    ...settingsDraft,
+                    deliveryAvailable: checked,
+                  })
+                }
+                label="Nationwide delivery currently available"
+              />
 
               {/* City-Specific Rates */}
               <div className="pt-4 border-t border-[#E6E3DA]">
@@ -1101,25 +1102,20 @@ export const Admin: React.FC = () => {
                         <p className="text-sm font-medium text-[#0B0B0B]">{pm.label}</p>
                         <p className="text-xs text-[#777777] mt-0.5">{pm.description}</p>
                       </div>
-                      <label className="inline-flex items-center gap-2 text-xs shrink-0">
-                        <input
-                          type="checkbox"
-                          checked={pm.enabled}
-                          disabled={lockedGateway}
-                          onChange={(e) =>
-                            setSettingsDraft((prev) => ({
-                              ...prev,
-                              paymentMethods: prev.paymentMethods.map((item) =>
-                                item.id === pm.id
-                                  ? { ...item, enabled: e.target.checked }
-                                  : item
-                              ),
-                            }))
-                          }
-                          className="accent-[#064E3B]"
-                        />
-                        {lockedGateway ? 'API Required' : pm.enabled ? 'Enabled' : 'Disabled'}
-                      </label>
+                      <ToggleSquashSwitch
+                        checked={pm.enabled}
+                        disabled={lockedGateway}
+                        label={lockedGateway ? 'API Required' : pm.enabled ? 'Enabled' : 'Disabled'}
+                        onChange={(checked) =>
+                          setSettingsDraft((prev) => ({
+                            ...prev,
+                            paymentMethods: prev.paymentMethods.map((item) =>
+                              item.id === pm.id ? { ...item, enabled: checked } : item
+                            ),
+                          }))
+                        }
+                        className="shrink-0"
+                      />
                     </div>
                   );
                 })}
@@ -1254,13 +1250,16 @@ export const Admin: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-4">
-              <button
+              <AnimatedButton
                 type="submit"
-                className="inline-flex items-center gap-2 px-7 py-3 bg-[#064E3B] text-white text-xs font-medium tracking-[0.16em] uppercase hover:bg-[#022C22] transition-colors cursor-pointer"
+                status={saveStatus}
+                loadingLabel="Saving..."
+                successLabel="Saved Locally"
+                icon={<Save className="w-4 h-4" />}
+                className="px-7 py-3 bg-[#064E3B] text-white text-xs font-medium tracking-[0.16em] uppercase hover:bg-[#022C22]"
               >
-                <Save className="w-4 h-4" />
                 Save Business Settings
-              </button>
+              </AnimatedButton>
               {settingsSavedMsg && (
                 <span className="text-xs font-medium text-[#064E3B]">
                   {settingsSavedMsg}
