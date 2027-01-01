@@ -101,7 +101,7 @@ export const ShimmerImage: React.FC<ShimmerImageProps> = ({
         className={`relative bg-gradient-to-br from-[#064E3B] to-[#022C22] text-[#F8F7F2] flex flex-col items-center justify-center p-4 text-center ${wrapperClassName} ${className}`}
       >
         <span className="font-serif text-xs tracking-[0.26em] uppercase text-[#D4AF37]">
-          VELMORA
+          FAVRIXA
         </span>
         {alt && <span className="text-[10px] text-[#F8F7F2]/75 mt-1 line-clamp-1">{alt}</span>}
       </div>

@@ -241,7 +241,7 @@ export const TickerManager: React.FC = () => {
   const handleResetDefaults = () => {
     updateTickerConfig(createDefaultTickerConfig());
     closeForm();
-    showToast('Default VELMORA ticker headlines restored.', 'info');
+    showToast(`Default ${config.brandName} ticker headlines restored.`, 'info');
   };
 
   return (
@@ -737,7 +737,7 @@ export const TickerManager: React.FC = () => {
 
         <div className="px-6 py-4 bg-[#F8F7F2] border-t border-[#E6E3DA] flex flex-wrap items-center justify-between gap-4">
           <p className="text-xs text-[#6B7280]">
-            Need to start over? Restoring defaults replaces all custom headlines with the 5 VELMORA sample announcements.
+            Need to start over? Restoring defaults replaces all custom headlines with the 5 {config.brandName} sample announcements.
           </p>
           <HoldToConfirm
             onConfirm={handleResetDefaults}

@@ -160,11 +160,45 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const saved = localStorage.getItem(CONFIG_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const rawBrand = typeof parsed.brandName === 'string' ? parsed.brandName.trim() : '';
+        const migratedBrandName =
+          !rawBrand || rawBrand.toUpperCase() === 'VELMORA'
+            ? defaultStoreConfig.brandName
+            : parsed.brandName;
+        const rawLogo = typeof parsed.logoPath === 'string' ? parsed.logoPath : '';
+        const migratedLogoPath =
+          !rawLogo || rawLogo.includes('Velmora_Emerald_Gold_Emblem')
+            ? defaultStoreConfig.logoPath
+            : parsed.logoPath;
+        const migratedAnnouncementEn =
+          typeof parsed.announcement?.en === 'string' &&
+          parsed.announcement.en.includes('VELMORA')
+            ? parsed.announcement.en.replaceAll('VELMORA', 'FAVRIXA')
+            : parsed.announcement?.en;
+        const migratedTicker = normalizeTickerConfig(parsed.ticker);
+        const migratedTickerItems = migratedTicker.items.map((item) =>
+          item.id === 'ticker-welcome' && item.text.includes('VELMORA')
+            ? {
+                ...item,
+                text: item.text.replaceAll('VELMORA', 'FAVRIXA'),
+                textUr: item.textUr?.replaceAll('ویلمورا', 'فوورکسا'),
+              }
+            : item
+        );
         return {
           ...defaultStoreConfig,
           ...parsed,
-          announcement: { ...defaultStoreConfig.announcement, ...(parsed.announcement || {}) },
-          ticker: normalizeTickerConfig(parsed.ticker),
+          brandName: migratedBrandName,
+          logoPath: migratedLogoPath,
+          announcement: {
+            ...defaultStoreConfig.announcement,
+            ...(parsed.announcement || {}),
+            ...(migratedAnnouncementEn ? { en: migratedAnnouncementEn } : {}),
+          },
+          ticker: {
+            ...migratedTicker,
+            items: migratedTickerItems,
+          },
           bankDetails: { ...defaultStoreConfig.bankDetails, ...(parsed.bankDetails || {}) },
           socialLinks: { ...defaultStoreConfig.socialLinks, ...(parsed.socialLinks || {}) },
           paymentMethods: Array.isArray(parsed.paymentMethods)

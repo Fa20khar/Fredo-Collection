@@ -60,7 +60,7 @@ export const faqsData: FAQItem[] = [
     id: 'faq-khaddar-shrinkage',
     category: 'sizing',
     question: 'Should I shrink (terap) handloom Khaddar or cotton before sending it to the tailor?',
-    answer: 'Yes! Pure cottons and heavy Kamalia winter Khaddar are 100% natural fibers. We strongly advise soaking unstitched fabric in plain cold water for 2 to 3 hours and hanging it to dry in the shade before taking it to your master tailor. This guarantees your final tailored suit retains its precise fit forever.',
+    answer: 'Yes. Natural cotton and Khaddar fabrics may shrink slightly after the first wash. We recommend soaking unstitched fabric in plain cold water for 2 to 3 hours and drying it in the shade before tailoring so the finished garment holds a more reliable fit.',
     tags: ['shrinkage', 'khaddar', 'tailoring', 'terap', 'cotton'],
   },
 
@@ -83,7 +83,7 @@ export const faqsData: FAQItem[] = [
     id: 'faq-courier-partners',
     category: 'delivery',
     question: 'Which courier services do you use, and how can I track my parcel?',
-    answer: 'We partner with Pakistan’s premier courier networks including TCS, Leopards Courier, and Trax Logistics. As soon as your parcel is registered at the dispatch hub, our team sends your official tracking number directly to your WhatsApp chat with a tracking link.',
+    answer: 'Orders are dispatched via Pakistani courier services such as TCS, Leopards, or Trax depending on your city. Once your parcel is booked, we share the tracking ID directly on WhatsApp or phone.',
     tags: ['tracking', 'courier', 'tcs', 'trax', 'leopards'],
   },
 
@@ -92,7 +92,7 @@ export const faqsData: FAQItem[] = [
     id: 'faq-how-to-order',
     category: 'ordering',
     question: 'How do I place an order through WhatsApp?',
-    answer: 'Shopping with VELMORA is effortless: 1) Add items to your bag with your preferred size and color. 2) Open your bag to complete our Pakistan checkout form or click "Order via WhatsApp". 3) Enter your delivery details and confirm. 4) We generate an order number and coordinate dispatch via WhatsApp or phone.',
+    answer: 'Ordering takes four steps: 1) Add your items with preferred size and color to the bag. 2) Open your bag and fill out the Pakistan delivery form or choose "Order via WhatsApp". 3) Review your summary and confirm. 4) We generate an order reference and coordinate dispatch via WhatsApp or phone.',
     tags: ['order', 'whatsapp', 'checkout', 'how to'],
   },
   {
@@ -121,8 +121,8 @@ export const faqsData: FAQItem[] = [
   {
     id: 'faq-fabric-authenticity',
     category: 'exchange',
-    question: 'Are your fabrics genuine Dhanak, Khaddar, and Lawn?',
-    answer: 'Absolutely. We pride ourselves on transparent textile sourcing. Our Dhanak is heavy winter-weight weave, our Lawn is high-density combed 80s yarn, our Palachi velvet shawls use premium micro-velvet 9000, and our men’s Kurta fabrics are export-grade cottons and Wash & Wear.',
+    question: 'Where can I check fabric details and care guidance?',
+    answer: 'Each product page lists the fabric type, piece count, yardage or stitched sizes, and recommended care instructions. If you would like close-up photos or additional fabric details before ordering, message us on WhatsApp.',
     tags: ['quality', 'fabric', 'genuine', 'dhanak', 'lawn', 'velvet'],
   },
   {

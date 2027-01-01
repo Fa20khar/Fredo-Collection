@@ -82,7 +82,7 @@ const WishlistTiltCard: React.FC<{
 };
 
 export const WishlistPage: React.FC = () => {
-  const { products } = useStore();
+  const { products, config } = useStore();
   const { wishlist, removeFromWishlist, clearWishlist } = useWishlist();
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -96,7 +96,7 @@ export const WishlistPage: React.FC = () => {
         </div>
         <h1 className="font-serif text-3xl text-[#0B0B0B]">Your Wishlist is Empty</h1>
         <p className="text-sm text-[#777777] mt-2 max-w-sm">
-          Save your favorite VELMORA pieces here to revisit anytime.
+          Save your favorite {config.brandName} pieces here to revisit anytime.
         </p>
         <Link
           to="/shop"

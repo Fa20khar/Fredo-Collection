@@ -1,5 +1,5 @@
 /**
- * Pakistan market validation, geography, and courier definitions for VELMORA.
+ * Pakistan market validation, geography, and courier definitions for FAVRIXA.
  */
 
 export const PAKISTAN_PROVINCES = [
@@ -90,11 +90,11 @@ export function isValidEmail(raw: string): boolean {
 }
 
 /**
- * Generates a unique order number in the format VLM-YYYY-XXXX.
+ * Generates a unique order number in the format FVX-YYYY-XXXX.
  */
 export function generateOrderNumber(): string {
   const year = new Date().getFullYear();
   const suffix = Math.floor(1000 + Math.random() * 9000);
   const stamp = String(Date.now()).slice(-2);
-  return `VLM-${year}-${suffix}${stamp}`;
+  return `FVX-${year}-${suffix}${stamp}`;
 }

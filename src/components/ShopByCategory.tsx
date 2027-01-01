@@ -28,7 +28,7 @@ const EDITORIAL_CATEGORIES = [
   },
   {
     title: 'Best Sellers',
-    subtitle: 'Signature favorites crafted for lasting wear',
+    subtitle: 'Popular seasonal suits and shawls',
     image: '/images/gents_wool_shadar.jpg',
     fallback: '/images/gents_asli_sona.jpg',
     href: '/shop?filter=bestsellers',
@@ -82,7 +82,7 @@ export const ShopByCategory: React.FC = () => {
               Explore By Category
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] mt-2">
-              Curated For Everyday Elegance
+              Shop by Category
             </h2>
           </div>
           <Link

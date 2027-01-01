@@ -14,7 +14,7 @@ import { imageAssets } from '../data/imageAssets';
 import { AnimatedTabPill } from '../components/motion/MotionPrimitives';
 
 export const Home: React.FC = () => {
-  const { products } = useStore();
+  const { products, config } = useStore();
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [homeCategory, setHomeCategory] = useState<
     'all' | 'gents' | 'ladies' | 'new' | 'bestsellers' | 'sale'
@@ -64,9 +64,9 @@ export const Home: React.FC = () => {
               <Shield className="w-4.5 h-4.5 text-[#C5A45A] shrink-0 stroke-[1.6]" />
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0B0B0B]">
-                  Quality Fabrics
+                  PKR Pricing
                 </h4>
-                <p className="text-[11px] text-[#777777]">Selected seasonal weaves</p>
+                <p className="text-[11px] text-[#777777]">Clear rates &amp; COD available</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -82,9 +82,9 @@ export const Home: React.FC = () => {
               <MessageCircle className="w-4.5 h-4.5 text-[#C5A45A] shrink-0 stroke-[1.6]" />
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0B0B0B]">
-                  WhatsApp Concierge
+                  WhatsApp Support
                 </h4>
-                <p className="text-[11px] text-[#777777]">Direct order assistance</p>
+                <p className="text-[11px] text-[#777777]">Direct sizing &amp; order help</p>
               </div>
             </div>
           </div>
@@ -100,10 +100,10 @@ export const Home: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C5A45A]">
-                Curated Catalog
+                Current Stock
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] mt-2 text-balance">
-                DISCOVER THE VELMORA COLLECTION
+                Shop the {config.brandName} Collection
               </h2>
             </div>
 
@@ -196,11 +196,12 @@ export const Home: React.FC = () => {
             <div className="space-y-6">
               <BrandLogo variant="light" size="md" showTagline />
               <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] leading-tight text-balance">
-                MORE THAN FASHION. IT&apos;S AN IDENTITY.
+                Straightforward Pakistani Fashion Shopping
               </h2>
               <p className="text-sm sm:text-base text-[#777777] leading-relaxed max-w-xl">
-                At VELMORA, we believe true style goes beyond trends. Discover modern designs,
-                timeless elegance, and everyday fashion.
+                {config.brandName} offers seasonal men&apos;s kurta shalwar, waistcoats, wool
+                shawls, and women&apos;s embroidered and printed suits with clear yardage,
+                PKR pricing, and direct WhatsApp confirmation before dispatch.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4">

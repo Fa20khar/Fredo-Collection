@@ -57,8 +57,8 @@ export const DEFAULT_TICKER_ITEMS: TickerItem[] = [
   },
   {
     id: 'ticker-free-delivery',
-    text: '🚚 FREE DELIVERY ON ORDERS ABOVE Rs. 5,000.',
-    textUr: '🚚 Rs. 5,000 سے زائد آرڈرز پر مفت ڈیلیوری۔',
+    text: '🚚 FREE DELIVERY ON ORDERS ABOVE Rs. 6,000.',
+    textUr: '🚚 Rs. 6,000 سے زائد آرڈرز پر مفت ڈیلیوری۔',
     enabled: true,
     priority: 'normal',
     linkUrl: '/shop',
@@ -79,8 +79,8 @@ export const DEFAULT_TICKER_ITEMS: TickerItem[] = [
   },
   {
     id: 'ticker-welcome',
-    text: '💚 WELCOME TO VELMORA – WEAR YOUR ELEGANCE.',
-    textUr: '💚 ویلمورا میں خوش آمدید — اپنی خوبصورتی پہنیں۔',
+    text: '💚 WELCOME TO FAVRIXA – WEAR YOUR ELEGANCE.',
+    textUr: '💚 فوورکسا میں خوش آمدید — اپنی خوبصورتی پہنیں۔',
     enabled: true,
     priority: 'normal',
     order: 3,

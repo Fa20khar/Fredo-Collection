@@ -278,9 +278,10 @@ export const ProductDetails: React.FC = () => {
                       onSelect: handleWhatsAppInquiry,
                     },
                   ]}
-                  trigger={(triggerProps) => (
+                  trigger={({ isOpen, ...buttonProps }) => (
                     <button
-                      {...triggerProps}
+                      {...buttonProps}
+                      aria-expanded={isOpen}
                       type="button"
                       aria-label="More product actions"
                       className="p-2 border border-[#E6E3DA] hover:border-[#064E3B] text-[#6B7280] hover:text-[#064E3B] transition-colors shrink-0 cursor-pointer"

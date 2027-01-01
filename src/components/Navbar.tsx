@@ -109,7 +109,7 @@ export const Navbar: React.FC = () => {
     {
       id: 'all',
       label: 'All Collections',
-      description: 'Browse the complete VELMORA catalog',
+      description: `Browse the complete ${config.brandName} catalog`,
       icon: <ShoppingBag className="w-3.5 h-3.5" />,
       onSelect: () => navigate('/shop'),
     },
@@ -130,7 +130,7 @@ export const Navbar: React.FC = () => {
     {
       id: 'about',
       label: 'Our Story',
-      description: 'The craft behind VELMORA',
+      description: `About ${config.brandName}`,
       icon: <BookOpen className="w-3.5 h-3.5" />,
       onSelect: () => navigate('/about'),
     },
@@ -303,14 +303,14 @@ export const Navbar: React.FC = () => {
             </Link>
 
             <OriginAwareMenu
-              title="Explore VELMORA"
+              title={`Explore ${config.brandName}`}
               items={collectionsMenuItems}
-              trigger={(triggerProps) => (
+              trigger={({ isOpen, ...buttonProps }) => (
                 <button
-                  {...triggerProps}
+                  {...buttonProps}
                   type="button"
                   className={`relative py-1 whitespace-nowrap shrink-0 inline-flex items-center gap-1 uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                    triggerProps.isOpen || location.pathname === '/shop'
+                    isOpen || location.pathname === '/shop'
                       ? 'text-[#064E3B] font-semibold'
                       : 'hover:text-[#064E3B]'
                   }`}
@@ -318,7 +318,7 @@ export const Navbar: React.FC = () => {
                   <span>Collections</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      triggerProps.isOpen ? 'rotate-180 text-[#D4AF37]' : ''
+                      isOpen ? 'rotate-180 text-[#D4AF37]' : ''
                     }`}
                   />
                 </button>
@@ -365,7 +365,7 @@ export const Navbar: React.FC = () => {
                       type="text"
                       role="combobox"
                       aria-expanded={search.isOpen}
-                      aria-label="Search VELMORA collection"
+                      aria-label={`Search ${config.brandName} collection`}
                       value={search.query}
                       onChange={(e) => search.setQuery(e.target.value)}
                       onKeyDown={search.handleInputKeyDown}
@@ -505,7 +505,7 @@ export const Navbar: React.FC = () => {
                     onKeyDown={search.handleInputKeyDown}
                     autoFocus
                     placeholder="Search kurtas, shawls, SKU..."
-                    aria-label="Search VELMORA collection"
+                    aria-label={`Search ${config.brandName} collection`}
                     className="flex-1 min-w-0 bg-transparent text-sm text-[#0B0B0B] placeholder:text-[#6B7280] focus:outline-none"
                   />
                   {search.query && (

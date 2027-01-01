@@ -58,7 +58,7 @@ export interface StoreConfig {
 }
 
 export const defaultStoreConfig: StoreConfig = {
-  brandName: 'VELMORA',
+  brandName: 'FAVRIXA',
   tagline: 'WEAR YOUR ELEGANCE.',
   country: 'Pakistan',
   currency: 'Rs.',
@@ -70,8 +70,8 @@ export const defaultStoreConfig: StoreConfig = {
   secondaryWhatsappNumber: '923230876011',
   email: 'realfakharzaman9@gmail.com',
   announcement: {
-    en: 'Welcome to VELMORA – Discover Your Everyday Elegance.',
-    ur: 'ویلمورا میں خوش آمدید — اپنی روزمرہ خوبصورتی دریافت کریں۔',
+    en: 'Welcome to FAVRIXA — Wear Your Elegance.',
+    ur: 'فوورکسا میں خوش آمدید — اپنی خوبصورتی پہنیں۔',
   },
   ticker: defaultTickerConfig,
   estimatedDeliveryFee: 250,
@@ -81,7 +81,7 @@ export const defaultStoreConfig: StoreConfig = {
   deliveryEstimatedDays: '3–5 Business Days across Pakistan',
   cityShippingRates: [],
   addressSummary: 'Nationwide Delivery Across Pakistan',
-  logoPath: '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png',
+  logoPath: '/assets/aistudio/FAVRIXA_Gold_Hanger_Emblem_22062e0b.png',
   socialLinks: {
     instagram: '',
     facebook: '',
@@ -89,7 +89,7 @@ export const defaultStoreConfig: StoreConfig = {
   },
   bankDetails: {
     bankName: 'Configure in Admin Settings',
-    accountTitle: 'VELMORA (Update account title)',
+    accountTitle: 'FAVRIXA (Update account title)',
     accountNumber: 'Pending merchant configuration',
     iban: 'PK00XXXX0000000000000000',
     instructions:

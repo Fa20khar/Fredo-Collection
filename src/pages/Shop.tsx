@@ -9,7 +9,7 @@ import { formatPKR } from '../utils/currency';
 import { AnimatedTabPill, ToggleSquashSwitch } from '../components/motion/MotionPrimitives';
 
 export const Shop: React.FC = () => {
-  const { products } = useStore();
+  const { products, config } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const maxCatalogPrice = useMemo(() => {
@@ -167,13 +167,13 @@ export const Shop: React.FC = () => {
       <div className="bg-[#F8F7F2] border-b border-[#E6E3DA] py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-[11px] uppercase font-semibold tracking-[0.22em] text-[#C5A45A]">
-            VELMORA Catalogue
+            {config.brandName} Catalogue
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] mt-2">
             {pageTitle}
           </h1>
           <p className="text-sm text-[#777777] mt-2 max-w-xl">
-            Timeless men&apos;s and women&apos;s fashion crafted for everyday confidence. All prices shown in PKR.
+            Men&apos;s and women&apos;s stitched and unstitched clothing. All prices are in PKR.
           </p>
         </div>
       </div>

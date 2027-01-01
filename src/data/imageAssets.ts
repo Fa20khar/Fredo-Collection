@@ -1,6 +1,6 @@
 /**
- * Central Fashion Image Assets for VELMORA
- * Preserves all existing authentic product photography alongside VELMORA campaign visuals.
+ * Central Fashion Image Assets for FAVRIXA
+ * References local bundled product photography and campaign visuals.
  */
 
 export interface FashionImageAsset {
@@ -11,29 +11,29 @@ export interface FashionImageAsset {
 
 export const imageAssets = {
   logo: {
-    src: '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png',
-    fallback: '/images/velmora_logo.jpg',
-    alt: 'VELMORA — Wear Your Elegance',
+    src: '/assets/aistudio/FAVRIXA_Gold_Hanger_Emblem_22062e0b.png',
+    fallback: '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png',
+    alt: 'FAVRIXA — Wear Your Elegance',
   },
   hero: {
     src: '/images/velmora_hero.jpg',
     fallback: '/images/hero.jpg',
-    alt: 'VELMORA Men and Women Editorial Fashion Campaign',
+    alt: 'FAVRIXA Men and Women Clothing Collection',
   },
   atelier: {
     src: '/images/velmora_atelier.jpg',
     fallback: '/images/velmora_hero.jpg',
-    alt: 'VELMORA Craftsmanship Atelier with Emerald Velvet and Gold Silk',
+    alt: 'Emerald Velvet and Gold Silk Fabrics from FAVRIXA',
   },
   gentsWoolShadar: {
     src: '/images/gents_wool_shadar.jpg',
     fallback: '/images/gents_asli_sona.jpg',
-    alt: "Men's Handcrafted Pure Wool Chadar Shadar with Traditional Fringe & Woven Border",
+    alt: "Men's Wool Chadar Shadar with Woven Border and Fringe",
   },
   gentsWoolShadarFolded: {
     src: '/images/gents_wool_shadar_folded.jpg',
     fallback: '/images/gents_wool_shadar.jpg',
-    alt: 'Pure Wool Gents Chadar Shadar Folded Off-White and Jet Black with Tassels',
+    alt: 'Folded Off-White and Black Men’s Wool Shadar with Tassels',
   },
   gentsAsliSona: {
     src: '/images/gents_asli_sona.jpg',
@@ -53,7 +53,7 @@ export const imageAssets = {
   ladiesUnstitchedTextiles: {
     src: '/images/ladies_unstitched_textiles.jpg',
     fallback: '/images/ladies_essa_unstitched.jpg',
-    alt: 'VELMORA Unstitched 3-Piece Printed Lawn & Chunri Fabric Rolls',
+    alt: 'FAVRIXA Unstitched 3-Piece Printed Lawn & Chunri Fabrics',
   },
   ladiesEssaUnstitched: {
     src: '/images/ladies_essa_unstitched.jpg',
@@ -63,11 +63,11 @@ export const imageAssets = {
   ladiesVelvetShawl: {
     src: '/images/ladies_velvet.jpg',
     fallback: '/images/ladies_bin_saeed.jpg',
-    alt: 'Royal Micro Velvet Palachi Shawl with Embroidered Border',
+    alt: 'Micro Velvet Palachi Shawl with Embroidered Border',
   },
   gentsWaistcoat: {
     src: '/images/gents_waistcoat.jpg',
     fallback: '/images/gents_asli_sona.jpg',
-    alt: "Men's Premium Raw Silk Waistcoat",
+    alt: "Men's Raw Silk Waistcoat",
   },
 };

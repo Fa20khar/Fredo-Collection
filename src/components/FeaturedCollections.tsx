@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { collections } from '../data/collections';
+import { useStore } from '../context/StoreContext';
 import { useVelocityTilt } from '../hooks/useMotionPrefs';
 import { ShimmerImage } from './motion/MotionPrimitives';
 
@@ -58,6 +59,8 @@ const CollectionTiltCard: React.FC<{ col: (typeof collections)[number] }> = ({ c
 };
 
 export const FeaturedCollections: React.FC = () => {
+  const { config } = useStore();
+
   return (
     <section className="py-16 sm:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -66,10 +69,10 @@ export const FeaturedCollections: React.FC = () => {
             Seasonal Editions
           </p>
           <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] mt-2 text-balance">
-            Curated VELMORA Collections
+            {config.brandName} Collections
           </h2>
           <p className="text-sm text-[#777777] mt-3 leading-relaxed">
-            Every fabric reflects our dedication to refined Pakistani tailoring, timeless silhouettes, and modern everyday grace.
+            Browse winter wool shawls, embroidered Dhanak suits, cotton kurta shalwar, and unstitched prints.
           </p>
         </div>
 

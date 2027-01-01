@@ -50,7 +50,7 @@ export function sanitizeWaNumber(num?: string): string {
 export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string {
   const lines: string[] = [];
 
-  lines.push(`Hello VELMORA! I would like to place an order.`);
+  lines.push(`Hello FAVRIXA! I would like to place an order.`);
   if (details.orderNumber) {
     lines.push(`Local Reference: ${details.orderNumber}`);
   }
@@ -129,7 +129,7 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
   lines.push(`Please confirm product availability and my order.`);
   lines.push(``);
   lines.push(`Thank you!`);
-  lines.push(`VELMORA — WEAR YOUR ELEGANCE.`);
+  lines.push(`FAVRIXA — WEAR YOUR ELEGANCE.`);
 
   return lines.join('\n');
 }
@@ -160,7 +160,7 @@ export function generateProductInquiryUrl(
 ): string {
   const targetNumber = sanitizeWaNumber(whatsappNumber);
   const lines: string[] = [
-    `Hello VELMORA!`,
+    `Hello FAVRIXA!`,
     `I would like to inquire about this item:`,
     `Product: ${productName}`,
   ];
@@ -184,7 +184,7 @@ export function generateSupportWhatsAppUrl(
   whatsappNumber?: string
 ): string {
   const targetNumber = sanitizeWaNumber(whatsappNumber);
-  const msg = customMessage || `Hello VELMORA! I would like assistance with your collection.`;
+  const msg = customMessage || `Hello FAVRIXA! I would like assistance with your collection.`;
   return `https://wa.me/${targetNumber}?text=${encodeURIComponent(msg)}`;
 }
 

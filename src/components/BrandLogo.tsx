@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export const VELMORA_LOGO_SRC = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
+export const FAVRIXA_LOGO_SRC = '/assets/aistudio/FAVRIXA_Gold_Hanger_Emblem_22062e0b.png';
 
 interface BrandLogoProps {
   variant?: 'navbar' | 'footer' | 'emblem' | 'dark' | 'light';
@@ -12,7 +12,9 @@ interface BrandLogoProps {
 }
 
 /**
- * VELMORA Official Emerald & Gold Emblem Logo (clickable to home by default)
+ * FAVRIXA Official Gold Hanger Emblem & Wordmark (clickable to home by default).
+ * Uses seamless blend on light surfaces and a refined ivory plaque on dark emerald surfaces
+ * so the metallic gold artwork stays crisp and legible everywhere.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'navbar',
@@ -25,13 +27,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   const imgHeightClass =
     variant === 'emblem'
-      ? 'h-24 sm:h-28 w-auto'
+      ? 'h-20 sm:h-24 w-auto'
       : variant === 'footer'
-        ? 'h-18 sm:h-20 w-auto'
+        ? 'h-16 sm:h-18 w-auto'
         : {
             sm: 'h-9 w-auto',
             md: 'h-11 sm:h-12 w-auto',
-            lg: 'h-14 sm:h-16 w-auto',
+            lg: 'h-13 sm:h-15 w-auto',
           }[size];
 
   const handleHomeClick = () => {
@@ -39,41 +41,32 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   };
 
   const content = (
-    <span className={`inline-flex items-center gap-3 shrink-0 ${className}`}>
-      <img
-        src={VELMORA_LOGO_SRC}
-        onError={(e) => {
-          (e.target as HTMLImageElement).src = '/images/velmora_logo.jpg';
-        }}
-        alt="VELMORA — Wear Your Elegance."
-        className={`${imgHeightClass} aspect-3/2 object-contain rounded-[2px] border transition-opacity ${
+    <span className={`inline-flex flex-col items-start shrink-0 ${className}`}>
+      <span
+        className={
           isDarkSurface
-            ? 'border-[#D4AF37]/30'
-            : 'border-[#D4AF37]/50 shadow-xs'
-        }`}
-      />
-      {variant !== 'emblem' && variant !== 'footer' && (
-        <span className="hidden sm:flex flex-col items-start leading-none">
-          <span
-            className={`font-serif font-semibold uppercase whitespace-nowrap shrink-0 tracking-[0.24em] ${
-              size === 'sm'
-                ? 'text-base'
-                : size === 'lg'
-                  ? 'text-2xl'
-                  : 'text-lg sm:text-xl'
-            } ${isDarkSurface ? 'text-[#D4AF37]' : 'text-[#022C22]'}`}
-          >
-            VELMORA
-          </span>
-          {showTagline && (
-            <span
-              className={`text-[9px] tracking-[0.26em] uppercase font-medium mt-1 whitespace-nowrap ${
-                isDarkSurface ? 'text-[#F8F7F2]/75' : 'text-[#6B7280]'
-              }`}
-            >
-              Wear Your Elegance.
-            </span>
-          )}
+            ? 'inline-flex items-center justify-center bg-[#FFFFFF] px-3 py-1.5 border border-[#D4AF37]/50'
+            : 'inline-flex items-center justify-center'
+        }
+      >
+        <img
+          src={FAVRIXA_LOGO_SRC}
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
+          }}
+          alt="FAVRIXA — Wear Your Elegance."
+          className={`${imgHeightClass} object-contain ${
+            isDarkSurface ? '' : 'mix-blend-multiply'
+          }`}
+        />
+      </span>
+      {showTagline && (
+        <span
+          className={`text-[9px] tracking-[0.26em] uppercase font-medium mt-1.5 whitespace-nowrap ${
+            isDarkSurface ? 'text-[#F8F7F2]/80' : 'text-[#6B7280]'
+          } ${variant === 'emblem' ? 'self-center' : ''}`}
+        >
+          Wear Your Elegance.
         </span>
       )}
     </span>
@@ -84,9 +77,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <Link
         to="/"
         onClick={handleHomeClick}
-        className="inline-flex items-center cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#064E3B] rounded-xs whitespace-nowrap shrink-0"
-        aria-label="VELMORA — Go to Home page"
-        title="VELMORA Home"
+        className="inline-flex items-center cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#064E3B] whitespace-nowrap shrink-0"
+        aria-label="FAVRIXA — Go to Home page"
+        title="FAVRIXA Home"
       >
         {content}
       </Link>

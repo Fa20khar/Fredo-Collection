@@ -8,7 +8,7 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
 export const SafeImage: React.FC<SafeImageProps> = ({
   src,
   fallbackSrc,
-  alt = 'VELMORA',
+  alt = 'FAVRIXA',
   className = '',
   ...props
 }) => {
@@ -31,7 +31,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         className={`bg-gradient-to-br from-[#064E3B] to-[#022C22] text-[#F8F7F2] flex flex-col items-center justify-center p-4 text-center ${className}`}
       >
         <span className="font-serif text-sm tracking-[0.26em] uppercase text-[#D4AF37]">
-          VELMORA
+          FAVRIXA
         </span>
         <span className="text-[11px] text-[#F8F7F2]/75 mt-1 line-clamp-1">
           {alt}

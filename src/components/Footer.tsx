@@ -45,13 +45,13 @@ export const Footer: React.FC = () => {
         <div className="mb-12 pb-10 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-xl">
             <p className="text-[11px] font-semibold text-[#D4AF37] uppercase tracking-[0.2em] mb-1">
-              VELMORA Privileges
+              {config.brandName} Welcome Offer
             </p>
             <h4 className="font-serif text-xl sm:text-2xl font-normal text-white">
-              Enjoy 10% Off With Code VELMORA10
+              10% Off With Code FAVRIXA10
             </h4>
             <p className="text-xs sm:text-sm text-white/65 mt-1">
-              Subscribe for seasonal drops across men&apos;s and women&apos;s wear in Pakistan.
+              Apply code FAVRIXA10 on your next men&apos;s or women&apos;s order in Pakistan.
             </p>
           </div>
 
@@ -59,7 +59,7 @@ export const Footer: React.FC = () => {
             {footerSubscribed ? (
               <div className="inline-flex items-center gap-2 px-5 py-3 border border-[#D4AF37]/40 bg-black/20 text-[#D4AF37] text-xs">
                 <Check className="w-4 h-4" />
-                <span>Subscribed — apply code VELMORA10 at checkout.</span>
+                <span>Saved in this browser — apply code FAVRIXA10 at checkout.</span>
               </div>
             ) : (
               <form onSubmit={handleFooterSubscribe} className="flex flex-col sm:flex-row gap-2 max-w-md">
@@ -89,7 +89,7 @@ export const Footer: React.FC = () => {
           <div className="space-y-4">
             <BrandLogo variant="footer" size="md" showTagline />
             <p className="text-xs sm:text-sm text-white/65 leading-relaxed">
-              Modern, elegant, premium everyday fashion for men and women across Pakistan.
+              Men&apos;s and women&apos;s stitched and unstitched clothing in PKR across Pakistan.
             </p>
             <div className="pt-1 flex items-center gap-3">
               <a

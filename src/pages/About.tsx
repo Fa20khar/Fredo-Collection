@@ -35,11 +35,10 @@ export const About: React.FC = () => {
             <BrandLogo variant="emblem" size="lg" showTagline />
           </div>
           <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-tight text-white leading-tight text-balance">
-            MORE THAN FASHION. IT&apos;S AN IDENTITY.
+            About {config.brandName}
           </h1>
           <p className="text-base sm:text-lg text-white/80 max-w-2xl mx-auto leading-relaxed font-light">
-            At {config.brandName}, we believe true style goes beyond trends. Discover modern designs,
-            timeless elegance, and everyday fashion.
+            Stitched and unstitched clothing for men and women in Pakistan, priced in PKR with direct order confirmation over WhatsApp.
           </p>
         </div>
       </div>
@@ -49,21 +48,21 @@ export const About: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div className="space-y-6">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C5A45A]">
-              Our Philosophy
+              How We Work
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl font-normal text-[#0B0B0B] leading-tight">
-              Refined Craft For Everyday Confidence
+              Practical Sizing &amp; Clear Product Details
             </h2>
             <div className="space-y-4 text-sm sm:text-base text-[#777777] leading-relaxed">
               <p>
-                {config.brandName} brings together contemporary silhouettes and heritage Pakistani
-                fabrics for men and women. Every collection is thoughtfully curated for lasting
-                comfort, poised presentation, and effortless versatility.
+                {config.brandName} focuses on wearable seasonal suits for men and women—listing
+                piece counts, standard Pakistani sizes, fabric notes, and care instructions on
+                every product page.
               </p>
               <p>
-                From embroidered Dhanak winter ensembles and pure wool shawls to crisp textured
-                kurta shalwar and waistcoats, our garments are priced transparently in PKR and
-                delivered nationwide across Pakistan.
+                From embroidered Dhanak winter suits and wool shawls to cotton kurta shalwar and
+                waistcoats, orders are confirmed directly by phone or WhatsApp before dispatch
+                anywhere in Pakistan.
               </p>
             </div>
           </div>
@@ -75,7 +74,7 @@ export const About: React.FC = () => {
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/images/ladies_mother_care.jpg';
                 }}
-                alt="VELMORA Women's Collection"
+                alt={`${config.brandName} Women's Collection`}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -86,7 +85,7 @@ export const About: React.FC = () => {
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/images/gents_asli_sona.jpg';
                 }}
-                alt="VELMORA Men's Collection"
+                alt={`${config.brandName} Men's Collection`}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -98,23 +97,23 @@ export const About: React.FC = () => {
         <div className="mt-20 pt-16 border-t border-[#E6E3DA] grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="p-7 bg-[#F8F7F2] border border-[#E6E3DA] space-y-3">
             <Scissors className="w-5 h-5 text-[#C5A45A] stroke-[1.6]" />
-            <h3 className="font-serif text-xl text-[#0B0B0B]">Thoughtful Tailoring</h3>
+            <h3 className="font-serif text-xl text-[#0B0B0B]">Standard Pakistani Sizing</h3>
             <p className="text-sm text-[#777777] leading-relaxed">
-              Balanced silhouettes and generous unstitched cuts tailored to Pakistani sizing standards.
+              Clear stitched measurement charts and full unstitched yardage lengths listed before you order.
             </p>
           </div>
           <div className="p-7 bg-[#F8F7F2] border border-[#E6E3DA] space-y-3">
             <Palette className="w-5 h-5 text-[#C5A45A] stroke-[1.6]" />
-            <h3 className="font-serif text-xl text-[#0B0B0B]">Enduring Palette</h3>
+            <h3 className="font-serif text-xl text-[#0B0B0B]">Seasonal Color Selection</h3>
             <p className="text-sm text-[#777777] leading-relaxed">
-              Timeless emerald tones, warm champagne accents, deep neutrals, and refined seasonal shades.
+              Emerald, maroon, mustard ochre, charcoal, and off-white shades suited for daily wear and gatherings.
             </p>
           </div>
           <div className="p-7 bg-[#F8F7F2] border border-[#E6E3DA] space-y-3">
             <HeartHandshake className="w-5 h-5 text-[#C5A45A] stroke-[1.6]" />
-            <h3 className="font-serif text-xl text-[#0B0B0B]">Direct Client Care</h3>
+            <h3 className="font-serif text-xl text-[#0B0B0B]">Direct Order Support</h3>
             <p className="text-sm text-[#777777] leading-relaxed">
-              Personal sizing guidance and order coordination across Pakistan via WhatsApp and phone.
+              Confirm availability, sizes, and courier tracking directly over WhatsApp or phone.
             </p>
           </div>
         </div>

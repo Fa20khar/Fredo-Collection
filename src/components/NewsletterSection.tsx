@@ -45,7 +45,7 @@ export const NewsletterSection: React.FC = () => {
   };
 
   const copyCode = () => {
-    navigator.clipboard?.writeText('VELMORA10');
+    navigator.clipboard?.writeText('FAVRIXA10');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -54,17 +54,17 @@ export const NewsletterSection: React.FC = () => {
     <section className="py-20 sm:py-24 bg-[#064E3B] text-white border-t border-[#D4AF37]/25">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D4AF37]">
-          Private Access
+          Welcome Offer
         </p>
 
         <h2 className="font-serif text-3xl sm:text-4xl font-normal mt-3 text-white text-balance">
-          JOIN THE VELMORA COMMUNITY.
+          Save 10% on Your {config.brandName} Order
         </h2>
 
         <p className="text-sm sm:text-base text-white/80 mt-3 max-w-xl mx-auto leading-relaxed">
-          Receive early lookbook previews, seasonal releases, and an exclusive{' '}
-          <strong className="text-[#D4AF37] font-semibold">10% welcome code</strong> for
-          your next {config.brandName} order.
+          Enter your email to unlock the{' '}
+          <strong className="text-[#D4AF37] font-semibold">FAVRIXA10</strong> welcome code
+          for use in your shopping bag.
         </p>
 
         {status !== 'success' && status !== 'already' && (
@@ -96,11 +96,11 @@ export const NewsletterSection: React.FC = () => {
           <div className="mt-8 p-6 bg-[#022C22]/70 border border-[#D4AF37]/40 max-w-md mx-auto text-center">
             <p className="font-serif text-lg text-white">
               {status === 'already'
-                ? 'You are subscribed to VELMORA updates.'
-                : 'Welcome to the VELMORA community.'}
+                ? `Welcome code saved for ${config.brandName}.`
+                : 'Your welcome code is ready.'}
             </p>
             <p className="text-xs text-white/75 mt-1">
-              Subscribed email: <span className="text-[#D4AF37]">{email}</span>
+              Saved email (this browser): <span className="text-[#D4AF37]">{email}</span>
             </p>
 
             <div className="mt-5 p-3 bg-black/25 border border-white/15 flex items-center justify-between gap-3">
@@ -109,7 +109,7 @@ export const NewsletterSection: React.FC = () => {
                   Welcome Code
                 </span>
                 <span className="text-base font-semibold tracking-[0.2em] text-[#D4AF37] tabular-nums">
-                  VELMORA10
+                  FAVRIXA10
                 </span>
               </div>
               <button
@@ -157,12 +157,12 @@ export const NewsletterSection: React.FC = () => {
                 type="submit"
                 className="px-6 py-3 bg-[#D4AF37] hover:bg-[#C5A45A] text-[#022C22] font-semibold text-xs tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
               >
-                <span>Subscribe</span>
+                <span>Get Code</span>
                 <Send className="w-3.5 h-3.5" />
               </button>
             </div>
             <p className="text-[11px] text-white/60 mt-3">
-              No spam — only seasonal VELMORA updates and member privileges.
+              Preference saved in this browser only — no automated email list is connected yet.
             </p>
           </form>
         )}

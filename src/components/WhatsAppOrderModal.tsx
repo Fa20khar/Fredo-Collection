@@ -208,16 +208,16 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                 handleResetAndClose();
                 closeDrawer();
               }}
-              aria-label="VELMORA Home"
-              className="shrink-0 hover:opacity-90 transition-opacity"
+              aria-label={`${config.brandName} Home`}
+              className="shrink-0 hover:opacity-90 transition-opacity bg-white px-2 py-1 border border-[#D4AF37]/50 inline-flex items-center"
             >
               <img
-                src="/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png"
+                src="/assets/aistudio/FAVRIXA_Gold_Hanger_Emblem_22062e0b.png"
                 alt={config.brandName}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/images/velmora_logo.jpg';
+                  (e.target as HTMLImageElement).src = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
                 }}
-                className="h-9 w-auto aspect-3/2 object-contain border border-[#D4AF37]/40 rounded-[2px]"
+                className="h-8 w-auto object-contain"
               />
             </Link>
             <div className="min-w-0">

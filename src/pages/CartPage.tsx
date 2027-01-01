@@ -89,7 +89,10 @@ export const CartPage: React.FC = () => {
     document.title = `Shopping Bag & Checkout | ${config.brandName}`;
   }, [config.brandName]);
 
-  const discountAmount = appliedPromo === 'VELMORA10' ? Math.round(subtotal * 0.1) : 0;
+  const discountAmount =
+    appliedPromo === 'FAVRIXA10' || appliedPromo === 'VELMORA10'
+      ? Math.round(subtotal * 0.1)
+      : 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
 
   const feeConfigured =
@@ -175,13 +178,13 @@ export const CartPage: React.FC = () => {
   const handleApplyPromo = () => {
     const code = promoInput.trim().toUpperCase();
     if (!code) return;
-    if (code === 'VELMORA10') {
-      setAppliedPromo('VELMORA10');
+    if (code === 'FAVRIXA10' || code === 'VELMORA10') {
+      setAppliedPromo(code);
       setPromoMessage('10% welcome discount applied.');
-      showToast('Promo code VELMORA10 applied (10% off).');
+      showToast(`Promo code ${code} applied (10% off).`);
     } else {
       setAppliedPromo(null);
-      setPromoMessage('Invalid promo code. Try VELMORA10.');
+      setPromoMessage('Invalid promo code. Try FAVRIXA10.');
       showToast('Invalid promo code.', 'error');
     }
   };
@@ -931,7 +934,7 @@ export const CartPage: React.FC = () => {
                     type="text"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value)}
-                    placeholder="Promo code (VELMORA10)"
+                    placeholder="Promo code (FAVRIXA10)"
                     className="w-full min-h-[40px] pl-8 pr-3 py-2 border border-[#E6E3DA] text-xs uppercase focus:outline-none focus:border-[#064E3B]"
                   />
                 </div>

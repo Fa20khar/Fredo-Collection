@@ -1,5 +1,5 @@
 /**
- * Maps descriptive VELMORA garment color names to swatch hex values.
+ * Maps descriptive FAVRIXA garment color names to swatch hex values.
  * Only used to render visual swatches for colors defined in product data.
  */
 
