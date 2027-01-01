@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { collections } from '../data/collections';
 import { useStore } from '../context/StoreContext';
 import { useVelocityTilt } from '../hooks/useMotionPrefs';
-import { ShimmerImage } from './motion/MotionPrimitives';
+import { ShimmerImage, StaggerGrid, StaggerItem } from './motion/MotionPrimitives';
 
 const CollectionTiltCard: React.FC<{ col: (typeof collections)[number] }> = ({ col }) => {
   const { ref, tiltHandlers } = useVelocityTilt<HTMLDivElement>({
@@ -76,11 +76,13 @@ export const FeaturedCollections: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+        <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
           {collections.map((col) => (
-            <CollectionTiltCard key={col.id} col={col} />
+            <StaggerItem key={col.id}>
+              <CollectionTiltCard col={col} />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       </div>
     </section>
   );

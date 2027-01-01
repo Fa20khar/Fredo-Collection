@@ -12,6 +12,7 @@ import { useToast } from '../context/ToastContext';
 import { generateProductInquiryUrl, openWhatsAppSafely } from '../utils/whatsapp';
 import { SizeGuideModal } from './SizeGuideModal';
 import { LiquidWishlistButton, AnimatedButton } from './motion/MotionPrimitives';
+import { useFlyToCart } from './motion/FlyToCartLayer';
 import { useReducedMotion } from '../hooks/useMotionPrefs';
 
 interface QuickViewModalProps {
@@ -25,6 +26,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { config } = useStore();
   const { showToast } = useToast();
+  const { flyToCart } = useFlyToCart();
 
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -106,6 +108,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
     setValidationError('');
     const ok = addToCart(product, selectedSize || 'Standard', selectedColor, quantity);
     if (ok) {
+      flyToCart(imageContainerRef.current, activeImgSrc);
       setJustAdded(true);
       window.setTimeout(() => {
         setJustAdded(false);

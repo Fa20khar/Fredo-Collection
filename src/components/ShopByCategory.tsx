@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useVelocityTilt } from '../hooks/useMotionPrefs';
-import { ShimmerImage } from './motion/MotionPrimitives';
+import { ShimmerImage, StaggerGrid, StaggerItem } from './motion/MotionPrimitives';
 
 const EDITORIAL_CATEGORIES = [
   {
@@ -94,11 +94,13 @@ export const ShopByCategory: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
           {EDITORIAL_CATEGORIES.map((item) => (
-            <CategoryTiltCard key={item.title} item={item} />
+            <StaggerItem key={item.title}>
+              <CategoryTiltCard item={item} />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       </div>
     </section>
   );

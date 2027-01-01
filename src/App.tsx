@@ -11,6 +11,7 @@ import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { ScrollToTop } from './components/ScrollToTop';
+import { FlyToCartProvider } from './components/motion/FlyToCartLayer';
 
 import { Home } from './pages/Home';
 import { Shop } from './pages/Shop';
@@ -32,6 +33,7 @@ export default function App() {
           <ToastProvider>
             <CartProvider>
               <WishlistProvider>
+                <FlyToCartProvider>
                 <BrowserRouter>
                   <ScrollToTop />
                   <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#0B0B0B]">
@@ -60,6 +62,7 @@ export default function App() {
                     <Footer />
                   </div>
                 </BrowserRouter>
+                </FlyToCartProvider>
               </WishlistProvider>
             </CartProvider>
           </ToastProvider>

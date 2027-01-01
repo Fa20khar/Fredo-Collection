@@ -274,6 +274,7 @@ export const CartPage: React.FC = () => {
       notes: deliveryInstructions.trim() || undefined,
     });
     clearCart();
+    showToast(`Order ${order.orderNumber} submitted.`);
     navigate(`/order-confirmation/${order.orderNumber}`);
   };
 

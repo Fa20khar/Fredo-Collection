@@ -1075,3 +1075,77 @@ export const LiquidWishlistButton: React.FC<LiquidWishlistButtonProps> = ({
     </motion.button>
   );
 };
+
+/* ==========================================================================
+ * 10. STAGGER REVEAL (Viewport-triggered editorial entrance)
+ * ========================================================================== */
+
+interface StaggerGridProps {
+  children: React.ReactNode;
+  className?: string;
+  stagger?: number;
+  delay?: number;
+}
+
+export const StaggerGrid: React.FC<StaggerGridProps> = ({
+  children,
+  className = '',
+  stagger = 0.045,
+  delay = 0,
+}) => {
+  const reducedMotion = useReducedMotion();
+
+  if (reducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.08 }}
+      variants={{
+        hidden: {},
+        visible: {
+          transition: {
+            staggerChildren: Math.min(0.08, stagger),
+            delayChildren: delay,
+          },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+interface StaggerItemProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const StaggerItem: React.FC<StaggerItemProps> = ({ children, className = '' }) => {
+  const reducedMotion = useReducedMotion();
+
+  if (reducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, y: 14 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.38, ease: LUXURY_EASE },
+        },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+};
+

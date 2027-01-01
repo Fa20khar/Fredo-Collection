@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Check, AlertCircle, Info, X } from 'lucide-react';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
 
 export type ToastType = 'success' | 'error' | 'info';
 
@@ -19,6 +21,7 @@ let nextToastId = 1;
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const reducedMotion = useReducedMotion();
 
   const dismiss = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -39,18 +42,23 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast }}>
       {children}
 
-      {/* Non-intrusive accessible toast stack */}
-      {toasts.length > 0 && (
-        <div
-          aria-live="polite"
-          aria-atomic="false"
-          className="fixed top-20 right-4 z-[60] flex flex-col gap-2 max-w-[calc(100vw-2rem)] sm:max-w-sm pointer-events-none no-print"
-        >
+      {/* Non-intrusive accessible animated toast stack */}
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="fixed top-20 end-4 z-[60] flex flex-col gap-2 max-w-[calc(100vw-2rem)] sm:max-w-sm pointer-events-none no-print"
+      >
+        <AnimatePresence initial={false}>
           {toasts.map((toast) => (
-            <div
+            <motion.div
               key={toast.id}
+              layout
               role="status"
-              className={`pointer-events-auto flex items-start gap-2.5 px-4 py-3 text-xs font-medium border shadow-md transition-all ${
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.96 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }}
+              transition={{ duration: reducedMotion ? 0.08 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className={`pointer-events-auto flex items-start gap-2.5 px-4 py-3 text-xs font-medium border shadow-[0_12px_28px_-12px_rgba(2,44,34,0.35)] ${
                 toast.type === 'error'
                   ? 'bg-white border-[#9B1C1C]/40 text-[#9B1C1C]'
                   : toast.type === 'info'
@@ -69,15 +77,15 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+                className="opacity-75 hover:opacity-100 cursor-pointer shrink-0 transition-opacity"
                 aria-label="Dismiss notification"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </motion.div>
           ))}
-        </div>
-      )}
+        </AnimatePresence>
+      </div>
     </ToastContext.Provider>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   ZoomIn,
   ZoomOut,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   X,
 } from 'lucide-react';
+import { useReducedMotion } from '../hooks/useMotionPrefs';
 
 interface ProductGalleryProps {
   images: string[];
@@ -39,7 +41,12 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [mainImageLoaded, setMainImageLoaded] = useState(false);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const mainImgRef = useRef<HTMLImageElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const fsTouchRef = useRef<{ x: number; y: number; panX: number; panY: number; lastTap: number } | null>(null);
+  const swipeHandledRef = useRef(false);
+  const reducedMotion = useReducedMotion();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const fallbackUrl =
@@ -53,9 +60,14 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       ? activeIndex
       : internalIndex;
 
-  const setSelectedIndex = (next: number | ((prev: number) => number)) => {
+  const setSelectedIndex = (next: number | ((prev: number) => number), dir?: 1 | -1) => {
     const resolved = typeof next === 'function' ? next(selectedIndex) : next;
     const bounded = ((resolved % imageList.length) + imageList.length) % imageList.length;
+    if (dir) {
+      setSlideDir(dir);
+    } else if (bounded !== selectedIndex) {
+      setSlideDir(bounded > selectedIndex ? 1 : -1);
+    }
     setInternalIndex(bounded);
     onIndexChange?.(bounded);
   };
@@ -115,20 +127,45 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
 
   const handlePrevImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setSelectedIndex((prev) => prev - 1);
+    setSelectedIndex((prev) => prev - 1, -1);
     setFullscreenZoom(1);
     setFullscreenPan({ x: 0, y: 0 });
   };
 
   const handleNextImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    setSelectedIndex((prev) => prev + 1);
+    setSelectedIndex((prev) => prev + 1, 1);
     setFullscreenZoom(1);
     setFullscreenPan({ x: 0, y: 0 });
   };
 
+  const handleMainTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    swipeHandledRef.current = false;
+  };
+
+  const handleMainTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!touchStartRef.current || imageList.length <= 1) return;
+    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swipeHandledRef.current = true;
+      if (dx < 0) {
+        handleNextImage();
+      } else {
+        handlePrevImage();
+      }
+    }
+  };
+
   const openFullscreen = (e?: React.MouseEvent) => {
     e?.stopPropagation();
+    if (swipeHandledRef.current) {
+      swipeHandledRef.current = false;
+      return;
+    }
     setIsFullscreenOpen(true);
     setFullscreenZoom(1);
     setFullscreenPan({ x: 0, y: 0 });
@@ -149,6 +186,46 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   };
 
   const handleFullscreenMouseUp = () => setIsDragging(false);
+
+  const handleFullscreenTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const now = Date.now();
+    const lastTap = fsTouchRef.current?.lastTap || 0;
+    if (now - lastTap < 280) {
+      toggleFullscreenZoom();
+      fsTouchRef.current = { x: 0, y: 0, panX: 0, panY: 0, lastTap: 0 };
+      return;
+    }
+    fsTouchRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      panX: fullscreenPan.x,
+      panY: fullscreenPan.y,
+      lastTap: now,
+    };
+    if (fullscreenZoom > 1) setIsDragging(true);
+  };
+
+  const handleFullscreenTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!fsTouchRef.current || e.touches.length !== 1 || fullscreenZoom <= 1) return;
+    const dx = e.touches[0].clientX - fsTouchRef.current.x;
+    const dy = e.touches[0].clientY - fsTouchRef.current.y;
+    setFullscreenPan({
+      x: fsTouchRef.current.panX + dx,
+      y: fsTouchRef.current.panY + dy,
+    });
+  };
+
+  const handleFullscreenTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsDragging(false);
+    if (!fsTouchRef.current || fullscreenZoom > 1 || imageList.length <= 1) return;
+    const dx = e.changedTouches[0].clientX - fsTouchRef.current.x;
+    const dy = e.changedTouches[0].clientY - fsTouchRef.current.y;
+    if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) handleNextImage();
+      else handlePrevImage();
+    }
+  };
 
   const toggleFullscreenZoom = () => {
     if (fullscreenZoom === 1) {
@@ -207,8 +284,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
           onMouseMove={handleMouseMove}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
+          onTouchStart={handleMainTouchStart}
+          onTouchEnd={handleMainTouchEnd}
           onClick={openFullscreen}
-          className="group relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2] border border-[#E6E3DA] select-none cursor-crosshair"
+          className="group relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2] border border-[#E6E3DA] select-none cursor-crosshair touch-pan-y"
           title="Hover to magnify fabric detail · Click for full resolution"
         >
           {!mainImageLoaded && (
@@ -217,28 +296,32 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               className="absolute inset-0 velmora-shimmer pointer-events-none z-0"
             />
           )}
-          <img
-            ref={mainImgRef}
-            key={currentImage}
-            src={currentImage}
-            onLoad={() => setMainImageLoaded(true)}
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = fallbackUrl;
-              setMainImageLoaded(true);
-            }}
-            alt={`${productName} view ${selectedIndex + 1}`}
-            referrerPolicy="no-referrer"
-            style={{
-              transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
-              transform: isHovered ? `scale(${zoomScale})` : 'scale(1)',
-              transition: isHovered
-                ? 'transform 0.08s ease-out, opacity 0.28s ease-out'
-                : 'transform 0.25s ease-out, opacity 0.28s ease-out',
-            }}
-            className={`w-full h-full object-cover object-top will-change-transform pointer-events-none ${
-              mainImageLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.img
+              ref={mainImgRef}
+              key={currentImage}
+              src={currentImage}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: slideDir * 24 }}
+              animate={{ opacity: mainImageLoaded ? 1 : 0, x: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -slideDir * 24 }}
+              transition={{ duration: reducedMotion ? 0.05 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+              onLoad={() => setMainImageLoaded(true)}
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = fallbackUrl;
+                setMainImageLoaded(true);
+              }}
+              alt={`${productName} view ${selectedIndex + 1}`}
+              referrerPolicy="no-referrer"
+              style={{
+                transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+                transform: isHovered ? `scale(${zoomScale})` : 'scale(1)',
+                transition: isHovered
+                  ? 'transform 0.08s ease-out'
+                  : 'transform 0.25s ease-out',
+              }}
+              className="w-full h-full object-cover object-top will-change-transform pointer-events-none"
+            />
+          </AnimatePresence>
 
           {/* Minimal Sale / Discount Tag */}
           {onSale && (
@@ -317,7 +400,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               <span className="hidden sm:inline">
                 {isHovered ? `${zoomScale}x Magnifier · Move to pan` : 'Hover to zoom · Click fullscreen'}
               </span>
-              <span className="sm:hidden">Tap to view fullscreen</span>
+              <span className="sm:hidden">
+                {imageList.length > 1 ? 'Swipe photos · Tap fullscreen' : 'Tap to view fullscreen'}
+              </span>
             </div>
 
             {imageList.length > 1 && (
@@ -390,6 +475,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             onMouseMove={handleFullscreenMouseMove}
             onMouseUp={handleFullscreenMouseUp}
             onMouseLeave={handleFullscreenMouseUp}
+            onTouchStart={handleFullscreenTouchStart}
+            onTouchMove={handleFullscreenTouchMove}
+            onTouchEnd={handleFullscreenTouchEnd}
           >
             <img
               src={currentImage}

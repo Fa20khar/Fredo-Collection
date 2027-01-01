@@ -22,6 +22,7 @@ import {
   OrderStatus,
   PaymentStatus,
 } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { COURIER_PARTNERS, PAKISTAN_MAJOR_CITIES } from '../utils/pakistan';
@@ -128,6 +129,7 @@ export const Admin: React.FC = () => {
     config,
     updateConfig,
   } = useStore();
+  const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
   const [productSearch, setProductSearch] = useState('');
@@ -258,12 +260,17 @@ export const Admin: React.FC = () => {
       isBestSeller: productForm.isBestSeller,
     };
 
-    if (!payload.name || payload.price <= 0) return;
+    if (!payload.name || payload.price <= 0) {
+      showToast('Enter a valid product name and price.', 'error');
+      return;
+    }
 
     if (productForm.id) {
       updateProduct(productForm.id, payload);
+      showToast(`Updated "${payload.name}".`);
     } else {
       addProduct(payload);
+      showToast(`Added "${payload.name}" to catalog.`);
     }
     setShowProductForm(false);
   };
@@ -274,6 +281,7 @@ export const Admin: React.FC = () => {
     updateConfig(settingsDraft);
     setSaveStatus('success');
     setSettingsSavedMsg('Settings saved locally.');
+    showToast('Store settings saved locally.');
     setTimeout(() => {
       setSettingsSavedMsg('');
       setSaveStatus('idle');
@@ -426,7 +434,10 @@ export const Admin: React.FC = () => {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <HoldToConfirm
-                  onConfirm={resetCatalog}
+                  onConfirm={() => {
+                    resetCatalog();
+                    showToast('Catalog reset to defaults.', 'info');
+                  }}
                   label="Reset Default Catalog"
                   holdingLabel="Keep holding..."
                   confirmedLabel="Catalog Reset"
@@ -524,7 +535,10 @@ export const Admin: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteProduct(p.id)}
+                            onClick={() => {
+                              deleteProduct(p.id);
+                              showToast(`Deleted "${p.name}".`, 'info');
+                            }}
                             aria-label={`Delete ${p.name}`}
                             className="p-2 text-[#777777] hover:text-[#9B1C1C] cursor-pointer"
                           >

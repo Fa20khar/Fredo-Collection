@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { QuickViewModal } from '../components/QuickViewModal';
 import { formatPKR } from '../utils/currency';
-import { AnimatedTabPill, ToggleSquashSwitch } from '../components/motion/MotionPrimitives';
+import { AnimatedTabPill, ToggleSquashSwitch, StaggerGrid, StaggerItem } from '../components/motion/MotionPrimitives';
 
 export const Shop: React.FC = () => {
   const { products, config } = useStore();
@@ -413,15 +413,19 @@ export const Shop: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+              <StaggerGrid
+                key={`${selectedGender}-${selectedCategory}-${selectedSize}-${onlyInStock}-${sortBy}`}
+                className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6"
+              >
                 {filteredProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onQuickView={setQuickViewProduct}
-                  />
+                  <StaggerItem key={product.id}>
+                    <ProductCard
+                      product={product}
+                      onQuickView={setQuickViewProduct}
+                    />
+                  </StaggerItem>
                 ))}
-              </div>
+              </StaggerGrid>
             )}
           </main>
         </div>

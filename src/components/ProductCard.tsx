@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, ShoppingBag } from 'lucide-react';
+import { Eye, ShoppingBag, Images } from 'lucide-react';
 import { Product } from '../data/products';
 import { formatPKR } from '../utils/currency';
 import { useWishlist } from '../context/WishlistContext';
@@ -12,6 +12,7 @@ import {
   AnimatedButton,
   ButtonStatus,
 } from './motion/MotionPrimitives';
+import { useFlyToCart } from './motion/FlyToCartLayer';
 
 interface ProductCardProps {
   product: Product;
@@ -21,18 +22,24 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const { flyToCart } = useFlyToCart();
   const inWishlist = isInWishlist(product.id);
   const { ref: cardRef, tiltHandlers } = useVelocityTilt<HTMLElement>({
     maxTilt: 4.2,
     perspective: 960,
     scale: 1.006,
   });
+  const imageWrapRef = useRef<HTMLDivElement>(null);
   const [bagStatus, setBagStatus] = useState<ButtonStatus>('idle');
+  const [showAltMobile, setShowAltMobile] = useState(false);
 
   const fallbackImg =
     product.gender === 'ladies'
       ? '/images/ladies_bin_saeed.jpg'
       : '/images/gents_wool_shadar.jpg';
+
+  const hasAltImage = product.images.length > 1 && product.images[1] !== product.images[0];
+  const altImage = hasAltImage ? product.images[1] : undefined;
 
   const handleAddToBag = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -40,6 +47,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
     const defaultSize = product.availableSizes[0] || 'Standard';
     const defaultColor = product.availableColors[0];
     const ok = addToCart(product, defaultSize, defaultColor, 1);
+    if (ok) {
+      flyToCart(imageWrapRef.current, product.images[0] || fallbackImg);
+    }
     setBagStatus(ok ? 'success' : 'error');
     window.setTimeout(() => setBagStatus('idle'), 950);
   };
@@ -56,23 +66,50 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
     if (onQuickView) onQuickView(product);
   };
 
+  const handleToggleAltMobile = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowAltMobile((prev) => !prev);
+  };
+
   return (
     <article
       ref={cardRef}
       {...tiltHandlers}
       className="group relative flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
     >
-      {/* Product Image with subtle shimmer handoff */}
-      <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
-        <Link to={`/product/${product.id}`} className="block w-full h-full">
+      {/* Product Image with shimmer handoff and alternate photo reveal */}
+      <div
+        ref={imageWrapRef}
+        className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]"
+      >
+        <Link to={`/product/${product.id}`} className="block relative w-full h-full">
           <ShimmerImage
             src={product.images[0]}
             fallbackSrc={fallbackImg}
             alt={product.name}
             loading="lazy"
             wrapperClassName="w-full h-full"
-            className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-104"
+            className={`w-full h-full object-cover object-top transition-all duration-700 ease-out group-hover:scale-104 ${
+              altImage ? 'group-hover:opacity-0' : ''
+            } ${showAltMobile && altImage ? 'opacity-0' : 'opacity-100'}`}
           />
+          {altImage && (
+            <img
+              src={altImage}
+              alt={`${product.name} alternate view`}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
+              className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-out pointer-events-none group-hover:scale-104 ${
+                showAltMobile
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover:opacity-100'
+              }`}
+            />
+          )}
         </Link>
 
         {/* Minimal Editorial Tags */}
@@ -88,6 +125,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             </span>
           )}
         </div>
+
+        {/* Mobile touch-friendly alternate image toggle */}
+        {altImage && (
+          <button
+            type="button"
+            onClick={handleToggleAltMobile}
+            aria-label={showAltMobile ? 'Show primary photo' : 'Show alternate photo'}
+            aria-pressed={showAltMobile}
+            className="sm:hidden absolute bottom-2.5 end-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 bg-white/90 text-[#0B0B0B] text-[10px] font-semibold tabular-nums border border-[#E6E3DA] cursor-pointer"
+          >
+            <Images className="w-3 h-3 text-[#064E3B]" />
+            <span>{showAltMobile ? '2/2' : '1/2'}</span>
+          </button>
+        )}
 
         {/* Liquid Heart Wishlist Toggle */}
         <LiquidWishlistButton

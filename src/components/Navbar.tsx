@@ -22,6 +22,7 @@ import { formatPKR } from '../utils/currency';
 import { useSearchExpand } from '../hooks/useSearchExpand';
 import { useReducedMotion } from '../hooks/useMotionPrefs';
 import { OriginAwareMenu, ShimmerImage } from './motion/MotionPrimitives';
+import { useFlyToCart } from './motion/FlyToCartLayer';
 import { BrandLogo } from './BrandLogo';
 
 const POPULAR_TAGS = ['Kurta', 'Dhanak', 'Velvet Shawl', 'Wool Shadar', 'Waistcoat'];
@@ -37,6 +38,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
+  const { cartPulseKey } = useFlyToCart();
 
   const [pendingQuery, setPendingQuery] = useState('');
 
@@ -298,7 +300,15 @@ export const Navbar: React.FC = () => {
             >
               Home
               {isActive('/') && (
-                <span className="absolute bottom-0 left-0 right-0 h-px bg-[#D4AF37]" />
+                <motion.span
+                  layoutId="navbar-active-underline"
+                  transition={
+                    reducedMotion
+                      ? { duration: 0.01 }
+                      : { type: 'spring', stiffness: 420, damping: 32 }
+                  }
+                  className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#D4AF37]"
+                />
               )}
             </Link>
 
@@ -321,6 +331,17 @@ export const Navbar: React.FC = () => {
                       isOpen ? 'rotate-180 text-[#D4AF37]' : ''
                     }`}
                   />
+                  {location.pathname === '/shop' && !primaryNavLinks.slice(1).some((l) => isActive(l.path)) && (
+                    <motion.span
+                      layoutId="navbar-active-underline"
+                      transition={
+                        reducedMotion
+                          ? { duration: 0.01 }
+                          : { type: 'spring', stiffness: 420, damping: 32 }
+                      }
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#D4AF37]"
+                    />
+                  )}
                 </button>
               )}
             />
@@ -337,7 +358,15 @@ export const Navbar: React.FC = () => {
                 >
                   {link.label}
                   {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-px bg-[#D4AF37]" />
+                    <motion.span
+                      layoutId="navbar-active-underline"
+                      transition={
+                        reducedMotion
+                          ? { duration: 0.01 }
+                          : { type: 'spring', stiffness: 420, damping: 32 }
+                      }
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#D4AF37]"
+                    />
                   )}
                 </Link>
               );
@@ -461,9 +490,18 @@ export const Navbar: React.FC = () => {
               )}
             </Link>
 
-            <button
+            <motion.button
+              key={`cart-btn-${cartPulseKey}`}
               type="button"
+              data-cart-target="true"
               onClick={openDrawer}
+              initial={reducedMotion || cartPulseKey === 0 ? false : { scale: 1 }}
+              animate={
+                reducedMotion || cartPulseKey === 0
+                  ? undefined
+                  : { scale: [1, 1.2, 0.94, 1] }
+              }
+              transition={{ duration: 0.34, ease: LUXURY_EASE }}
               className="relative p-2 text-[#0B0B0B] hover:text-[#064E3B] transition-colors cursor-pointer"
               aria-label={`Shopping bag with ${totalItemsCount} items`}
               title="Shopping Bag"
@@ -480,7 +518,7 @@ export const Navbar: React.FC = () => {
                   {totalItemsCount}
                 </motion.span>
               )}
-            </button>
+            </motion.button>
           </div>
         </div>
 

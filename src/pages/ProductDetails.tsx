@@ -30,7 +30,11 @@ import {
   AnimatedButton,
   LiquidWishlistButton,
   OriginAwareMenu,
+  StaggerGrid,
+  StaggerItem,
 } from '../components/motion/MotionPrimitives';
+import { useFlyToCart } from '../components/motion/FlyToCartLayer';
+import { SmoothCarousel } from '../components/motion/SmoothCarousel';
 import { useReducedMotion } from '../hooks/useMotionPrefs';
 
 const RECENTLY_VIEWED_KEY = 'velmora_recently_viewed_v1';
@@ -41,6 +45,7 @@ export const ProductDetails: React.FC = () => {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { showToast } = useToast();
+  const { flyToCart } = useFlyToCart();
 
   const product = products.find((p) => p.id === id);
 
@@ -159,6 +164,9 @@ export const ProductDetails: React.FC = () => {
     setValidationError('');
     const ok = addToCart(product, selectedSize || 'Standard', selectedColor, quantity);
     if (ok) {
+      const activeImg = product.images[galleryIndex] || product.images[0] || '';
+      const galleryEl = document.querySelector<HTMLElement>('[data-product-gallery="true"]');
+      flyToCart(galleryEl, activeImg);
       setJustAdded(true);
       window.setTimeout(() => setJustAdded(false), 1800);
     }
@@ -219,7 +227,7 @@ export const ProductDetails: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left: Gallery (vertical thumbnails on desktop, horizontal on mobile) */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24">
+          <div className="lg:col-span-7 lg:sticky lg:top-24" data-product-gallery="true">
             <ProductGallery
               images={product.images}
               productName={product.name}
@@ -600,11 +608,16 @@ export const ProductDetails: React.FC = () => {
                 View All
               </Link>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            <SmoothCarousel ariaLabel="Related pieces">
               {relatedProducts.map((rel) => (
-                <ProductCard key={rel.id} product={rel} onQuickView={setQuickViewProduct} />
+                <div
+                  key={rel.id}
+                  className="snap-start shrink-0 w-[68%] sm:w-[44%] md:w-[calc(25%-1.125rem)]"
+                >
+                  <ProductCard product={rel} onQuickView={setQuickViewProduct} />
+                </div>
               ))}
-            </div>
+            </SmoothCarousel>
           </section>
         )}
 
@@ -619,11 +632,13 @@ export const ProductDetails: React.FC = () => {
                 Recently Viewed
               </h2>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            <StaggerGrid className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
               {recentlyViewed.map((item) => (
-                <ProductCard key={item.id} product={item} onQuickView={setQuickViewProduct} />
+                <StaggerItem key={item.id}>
+                  <ProductCard product={item} onQuickView={setQuickViewProduct} />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
       </div>

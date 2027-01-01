@@ -11,7 +11,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { Product } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { imageAssets } from '../data/imageAssets';
-import { AnimatedTabPill } from '../components/motion/MotionPrimitives';
+import { AnimatedTabPill, StaggerGrid, StaggerItem } from '../components/motion/MotionPrimitives';
 
 export const Home: React.FC = () => {
   const { products, config } = useStore();
@@ -148,15 +148,19 @@ export const Home: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <StaggerGrid
+            key={`${homeCategory}-${homeSort}`}
+            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6"
+          >
             {displayedProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onQuickView={setQuickViewProduct}
-              />
+              <StaggerItem key={product.id}>
+                <ProductCard
+                  product={product}
+                  onQuickView={setQuickViewProduct}
+                />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
           {displayedProducts.length === 0 && (
             <div className="py-16 text-center bg-[#F8F7F2] border border-[#E6E3DA]">
