@@ -106,9 +106,9 @@ export const defaultStoreConfig: StoreConfig = {
     {
       id: 'bank_transfer',
       label: 'Bank Transfer (Manual Verification)',
-      enabled: true,
-      configured: true,
-      description: 'Transfer directly to our bank account. Order is dispatched after receipt verification.',
+      enabled: false,
+      configured: false,
+      description: 'Unavailable until real bank account details are configured in src/data/config.ts or Admin Settings.',
     },
     {
       id: 'jazzcash',
@@ -131,6 +131,19 @@ export const defaultStoreConfig: StoreConfig = {
 export const storeConfig: StoreConfig = defaultStoreConfig;
 
 /**
+ * Checks whether real bank account details have been configured (not placeholders).
+ */
+export function isBankTransferConfigured(bank: BankDetails): boolean {
+  const name = (bank.bankName || '').trim().toLowerCase();
+  const num = (bank.accountNumber || '').trim().toLowerCase();
+  const iban = (bank.iban || '').trim().toLowerCase();
+  if (!name || name.includes('configure')) return false;
+  if (!num || num.includes('pending')) return false;
+  if (iban && iban.startsWith('pk00xxxx')) return false;
+  return true;
+}
+
+/**
  * Helper to compute shipping fee given subtotal, city, and live config.
  */
 export function computeDeliveryFee(
@@ -138,13 +151,14 @@ export function computeDeliveryFee(
   city: string | undefined,
   cfg: StoreConfig = defaultStoreConfig
 ): number {
-  if (subtotal <= 0) return 0;
-  if (cfg.freeDeliveryThreshold > 0 && subtotal >= cfg.freeDeliveryThreshold) return 0;
+  const safeSubtotal = Math.round(subtotal);
+  if (safeSubtotal <= 0) return 0;
+  if (cfg.freeDeliveryThreshold > 0 && safeSubtotal >= cfg.freeDeliveryThreshold) return 0;
   if (city && cfg.cityShippingRates.length > 0) {
     const match = cfg.cityShippingRates.find(
       (r) => r.city.trim().toLowerCase() === city.trim().toLowerCase()
     );
-    if (match) return match.fee;
+    if (match) return Math.round(match.fee);
   }
-  return cfg.estimatedDeliveryFee;
+  return Math.round(cfg.estimatedDeliveryFee);
 }

@@ -20,7 +20,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '../context/CartContext';
 import { useStore, PaymentMethodId, Order } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
-import { formatPKR } from '../utils/currency';
+import { formatPKR, roundPKR } from '../utils/currency';
+import { isBankTransferConfigured } from '../data/config';
 import { downloadOrderPdfInvoice, getInvoiceFilename } from '../utils/pdfInvoice';
 import { getColorHex, isLightColor } from '../utils/colors';
 import {
@@ -45,6 +46,8 @@ import {
 
 type CheckoutStep = 'details' | 'review' | 'ready';
 
+const ACTIVE_ORDER_KEY = 'favrixa_active_prepared_order_v1';
+
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -56,16 +59,18 @@ export const CartPage: React.FC = () => {
     freeShippingRemaining,
     getMaxStockForItem,
   } = useCart();
-  const { config, createOrder, updateOrder, getShippingFee } = useStore();
+  const { orders, config, createOrder, updateOrder, getShippingFee } = useStore();
   const { showToast } = useToast();
 
   // Stepped WhatsApp Checkout
   const [step, setStep] = useState<CheckoutStep>('details');
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [copyStatus, setCopyStatus] = useState<ButtonStatus>('idle');
+  const [orderIdCopied, setOrderIdCopied] = useState(false);
   const [savedOrder, setSavedOrder] = useState<Order | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const savingOrderRef = React.useRef(false);
+  const restoredDraftRef = React.useRef(false);
   const reducedMotion = useReducedMotion();
 
   // Customer Delivery Information
@@ -95,11 +100,48 @@ export const CartPage: React.FC = () => {
     document.title = `Shopping Bag & Checkout | ${config.brandName}`;
   }, [config.brandName]);
 
+  // Restore active prepared order after page refresh so Order ID stays identical
+  useEffect(() => {
+    if (restoredDraftRef.current || cart.length === 0) return;
+    restoredDraftRef.current = true;
+    try {
+      const activeId = localStorage.getItem(ACTIVE_ORDER_KEY);
+      if (!activeId) return;
+      const existing = orders.find((o) => o.orderNumber === activeId);
+      if (!existing) {
+        localStorage.removeItem(ACTIVE_ORDER_KEY);
+        return;
+      }
+      setSavedOrder(existing);
+      if (!fullName) setFullName(existing.customer.fullName || '');
+      if (!phone) setPhone(existing.customer.phone || '');
+      if (!email) setEmail(existing.customer.email || '');
+      if (existing.customer.province) setProvince(existing.customer.province);
+      if (!city) setCity(existing.customer.city || '');
+      if (!area) setArea(existing.customer.area || '');
+      if (!streetAddress) setStreetAddress(existing.customer.streetAddress || '');
+      if (!houseNo) setHouseNo(existing.customer.houseNo || '');
+      if (!postalCode) setPostalCode(existing.customer.postalCode || '');
+      if (!deliveryInstructions) {
+        setDeliveryInstructions(existing.customer.deliveryInstructions || existing.notes || '');
+      }
+      if (existing.promoCode && !appliedPromo) {
+        setAppliedPromo(existing.promoCode);
+        setPromoInput(existing.promoCode);
+      }
+      setPaymentMethod(existing.paymentMethod);
+      if (existing.paymentReference) setPaymentReference(existing.paymentReference);
+    } catch {
+      // ignore storage errors
+    }
+  }, [orders, cart.length]);
+
+  const roundedSubtotal = roundPKR(subtotal);
   const discountAmount =
     appliedPromo === 'FAVRIXA10' || appliedPromo === 'VELMORA10'
-      ? Math.round(subtotal * 0.1)
+      ? roundPKR(roundedSubtotal * 0.1)
       : 0;
-  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const discountedSubtotal = Math.max(0, roundedSubtotal - discountAmount);
 
   const feeConfigured =
     typeof config.estimatedDeliveryFee === 'number' &&
@@ -112,16 +154,13 @@ export const CartPage: React.FC = () => {
       : config.freeDeliveryThreshold > 0 && discountedSubtotal >= config.freeDeliveryThreshold
         ? 0
         : feeConfigured
-          ? getShippingFee(discountedSubtotal, city)
+          ? roundPKR(getShippingFee(discountedSubtotal, city))
           : null;
 
   const grandTotal: number | null =
-    liveDeliveryFee === null ? null : discountedSubtotal + liveDeliveryFee;
+    liveDeliveryFee === null ? null : roundPKR(discountedSubtotal + liveDeliveryFee);
 
-  const bankIsConfigured =
-    config.bankDetails.accountNumber &&
-    !config.bankDetails.accountNumber.toLowerCase().includes('pending') &&
-    !config.bankDetails.bankName.toLowerCase().includes('configure');
+  const bankIsConfigured = isBankTransferConfigured(config.bankDetails);
 
   const selectedMethodLabel =
     config.paymentMethods.find((m) => m.id === paymentMethod)?.label || 'Cash on Delivery';
@@ -131,7 +170,7 @@ export const CartPage: React.FC = () => {
       brandName: config.brandName,
       orderNumber: savedOrder?.orderNumber,
       orderDate: savedOrder?.createdAt,
-      orderStatus: savedOrder?.orderStatus || 'pending',
+      orderStatus: savedOrder?.orderStatus || 'prepared',
       customerName: fullName.trim(),
       customerPhone: normalizePakistanPhone(phone),
       province,
@@ -214,7 +253,7 @@ export const CartPage: React.FC = () => {
         unitPrice: i.price,
         image: i.image,
       })),
-      subtotal,
+      subtotal: roundedSubtotal,
       discount: discountAmount,
       promoCode: appliedPromo || undefined,
       deliveryFee: liveDeliveryFee ?? 0,
@@ -229,6 +268,11 @@ export const CartPage: React.FC = () => {
       updateOrder(savedOrder.id, orderPayloadFields);
       const updated: Order = { ...savedOrder, ...orderPayloadFields };
       setSavedOrder(updated);
+      try {
+        localStorage.setItem(ACTIVE_ORDER_KEY, updated.orderNumber);
+      } catch {
+        // ignore
+      }
       return updated;
     }
     if (savingOrderRef.current) return null;
@@ -237,9 +281,35 @@ export const CartPage: React.FC = () => {
     try {
       const created = createOrder(orderPayloadFields);
       setSavedOrder(created);
+      try {
+        localStorage.setItem(ACTIVE_ORDER_KEY, created.orderNumber);
+      } catch {
+        // ignore
+      }
       return created;
     } finally {
       savingOrderRef.current = false;
+    }
+  };
+
+  const clearActiveOrderDraft = () => {
+    setSavedOrder(null);
+    try {
+      localStorage.removeItem(ACTIVE_ORDER_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCopyOrderId = async () => {
+    if (!savedOrder) return;
+    try {
+      await navigator.clipboard.writeText(savedOrder.orderNumber);
+      setOrderIdCopied(true);
+      showToast(`Copied Order ID ${savedOrder.orderNumber}`);
+      window.setTimeout(() => setOrderIdCopied(false), 1800);
+    } catch {
+      showToast('Could not copy Order ID automatically.', 'error');
     }
   };
 
@@ -291,7 +361,9 @@ export const CartPage: React.FC = () => {
     }
 
     const methodCfg = config.paymentMethods.find((m) => m.id === paymentMethod);
-    if (!methodCfg || !methodCfg.enabled || !methodCfg.configured) {
+    const methodConfigured =
+      paymentMethod === 'bank_transfer' ? bankIsConfigured : Boolean(methodCfg?.configured);
+    if (!methodCfg || !methodCfg.enabled || !methodConfigured) {
       errs.paymentMethod = 'Selected payment method is not currently active.';
     }
 
@@ -318,13 +390,15 @@ export const CartPage: React.FC = () => {
 
   const handleLaunchWhatsApp = () => {
     const order = ensureOrderSaved();
+    const nextStatus =
+      order && order.orderStatus === 'prepared' ? 'whatsapp_opened' : order?.orderStatus || 'whatsapp_opened';
     const freshUrl = order
       ? generateWhatsAppOrderUrl(
           {
             ...orderPayload,
             orderNumber: order.orderNumber,
             orderDate: order.createdAt,
-            orderStatus: order.orderStatus,
+            orderStatus: nextStatus,
             includePdfReminder: true,
           },
           config.whatsappNumber
@@ -333,6 +407,10 @@ export const CartPage: React.FC = () => {
     const { opened } = openWhatsAppSafely(freshUrl);
     setPopupBlocked(!opened);
     setStep('ready');
+    if (opened && order && order.orderStatus === 'prepared') {
+      updateOrder(order.id, { orderStatus: 'whatsapp_opened' });
+      setSavedOrder({ ...order, orderStatus: 'whatsapp_opened' });
+    }
     if (opened) {
       showToast('WhatsApp opened. Please press SEND to submit your order.', 'info');
     } else {
@@ -347,6 +425,7 @@ export const CartPage: React.FC = () => {
     }
     const order = ensureOrderSaved();
     if (!order) return;
+    clearActiveOrderDraft();
     clearCart();
     showToast(`Order ${order.orderNumber} saved locally.`);
     navigate(`/order-confirmation/${order.orderNumber}`);
@@ -402,6 +481,7 @@ export const CartPage: React.FC = () => {
           </div>
           <HoldToConfirm
             onConfirm={() => {
+              clearActiveOrderDraft();
               clearCart();
               showToast('Shopping bag cleared.', 'info');
             }}
@@ -645,7 +725,9 @@ export const CartPage: React.FC = () => {
                   <div className="space-y-3">
                     {config.paymentMethods.map((pm) => {
                       const active = paymentMethod === pm.id;
-                      const unavailable = !pm.enabled || !pm.configured;
+                      const isConfigured =
+                        pm.id === 'bank_transfer' ? bankIsConfigured : pm.configured;
+                      const unavailable = !pm.enabled || !isConfigured;
                       return (
                         <label
                           key={pm.id}
@@ -795,14 +877,34 @@ export const CartPage: React.FC = () => {
                 </div>
 
                 {savedOrder && (
-                  <div className="p-3.5 bg-[#F8F7F2] border border-[#D4AF37]/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="p-3.5 bg-[#F8F7F2] border border-[#D4AF37]/50 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
                       <span className="text-[#6B7280] uppercase tracking-[0.12em] text-[10px] font-semibold">
                         Order ID
                       </span>
-                      <p className="font-serif text-lg text-[#064E3B] tabular-nums leading-tight">
-                        {savedOrder.orderNumber}
-                      </p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="font-serif text-lg text-[#064E3B] tabular-nums leading-tight">
+                          {savedOrder.orderNumber}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleCopyOrderId}
+                          className="inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
+                          aria-label="Copy Order ID"
+                        >
+                          {orderIdCopied ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                     <p className="text-[11px] text-[#6B7280] max-w-xs">
                       Saved in this browser/device only. WhatsApp cannot auto-attach PDFs — download your invoice below to attach manually if requested.
@@ -872,6 +974,12 @@ export const CartPage: React.FC = () => {
                     href={waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      if (savedOrder && savedOrder.orderStatus === 'prepared') {
+                        updateOrder(savedOrder.id, { orderStatus: 'whatsapp_opened' });
+                        setSavedOrder({ ...savedOrder, orderStatus: 'whatsapp_opened' });
+                      }
+                    }}
                     className="w-full sm:w-auto min-h-[48px] px-6 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2"
                   >
                     <ExternalLink className="w-4 h-4 text-[#D4AF37]" />
@@ -892,13 +1000,23 @@ export const CartPage: React.FC = () => {
                 </div>
 
                 {savedOrder && (
-                  <div className="max-w-lg mx-auto p-3 bg-[#F8F7F2] border border-[#E6E3DA] flex items-start gap-2 text-left text-[11px] text-[#6B7280]">
-                    <Info className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
-                    <span>
-                      Order ID <strong className="text-[#0B0B0B] tabular-nums">{savedOrder.orderNumber}</strong> is saved in this browser only. Attach{' '}
-                      <strong className="text-[#0B0B0B]">{getInvoiceFilename(savedOrder, config.brandName)}</strong>{' '}
-                      manually inside WhatsApp if requested.
-                    </span>
+                  <div className="max-w-lg mx-auto p-3 bg-[#F8F7F2] border border-[#E6E3DA] flex items-start justify-between gap-3 text-left text-[11px] text-[#6B7280]">
+                    <div className="flex items-start gap-2">
+                      <Info className="w-4 h-4 text-[#C5A45A] shrink-0 mt-0.5" />
+                      <span>
+                        Order ID <strong className="text-[#0B0B0B] tabular-nums">{savedOrder.orderNumber}</strong> is saved in this browser only. Attach{' '}
+                        <strong className="text-[#0B0B0B]">{getInvoiceFilename(savedOrder, config.brandName)}</strong>{' '}
+                        manually inside WhatsApp if requested.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyOrderId}
+                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
+                    >
+                      {orderIdCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{orderIdCopied ? 'Copied' : 'Copy ID'}</span>
+                    </button>
                   </div>
                 )}
 
@@ -920,12 +1038,13 @@ export const CartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      clearActiveOrderDraft();
                       clearCart();
-                      showToast('Shopping bag cleared.', 'info');
+                      showToast('Shopping bag cleared. Next order will receive a new ID.', 'info');
                     }}
                     className="text-[#6B7280] hover:text-[#9B1C1C] hover:underline font-medium cursor-pointer"
                   >
-                    I Sent It — Clear Bag
+                    I Sent It — Start New Order
                   </button>
                 </div>
               </div>

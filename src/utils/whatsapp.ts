@@ -75,8 +75,19 @@ function formatReadableOrderDate(raw?: string): string {
 }
 
 function capitalizeStatus(status?: string): string {
-  if (!status) return 'Pending';
-  return status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
+  if (!status) return 'Prepared';
+  const mapped: Record<string, string> = {
+    prepared: 'Prepared',
+    whatsapp_opened: 'WhatsApp Opened',
+    pending: 'Pending',
+    confirmed: 'Confirmed',
+    processing: 'Processing',
+    packed: 'Packed',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+  };
+  return mapped[status] || status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
 }
 
 /**

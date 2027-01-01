@@ -34,6 +34,7 @@ import { formatPKR } from '../utils/currency';
 import { COURIER_PARTNERS, PAKISTAN_MAJOR_CITIES } from '../utils/pakistan';
 import { downloadOrderPdfInvoice } from '../utils/pdfInvoice';
 import { exportOrdersToExcel, exportSingleOrderToExcel } from '../utils/excelExport';
+import { exportOrdersToCsv } from '../utils/csvExport';
 import { generateWhatsAppOrderUrl, openWhatsAppSafely } from '../utils/whatsapp';
 import { BrandLogo } from '../components/BrandLogo';
 import { TickerManager } from '../components/admin/TickerManager';
@@ -66,6 +67,8 @@ const AVAILABLE_LOCAL_IMAGES = [
 ];
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
+  'prepared',
+  'whatsapp_opened',
   'pending',
   'confirmed',
   'processing',
@@ -73,6 +76,18 @@ const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   'delivered',
   'cancelled',
 ];
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  prepared: 'Prepared',
+  whatsapp_opened: 'WhatsApp Opened',
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  processing: 'Processing',
+  packed: 'Packed',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
 
 const PAYMENT_LABELS: Record<string, string> = {
   cod: 'Cash on Delivery',
@@ -142,6 +157,7 @@ export const Admin: React.FC = () => {
     resetCatalog,
     orders,
     updateOrder,
+    clearOrders,
     customers,
     config,
     updateConfig,
@@ -210,7 +226,12 @@ export const Admin: React.FC = () => {
 
   const orderKpis = useMemo(() => {
     const totalOrders = orders.length;
-    const pendingOrders = orders.filter((o) => o.orderStatus === 'pending').length;
+    const pendingOrders = orders.filter(
+      (o) =>
+        o.orderStatus === 'prepared' ||
+        o.orderStatus === 'whatsapp_opened' ||
+        o.orderStatus === 'pending'
+    ).length;
     const confirmedOrders = orders.filter((o) => o.orderStatus === 'confirmed').length;
     const deliveredOrders = orders.filter((o) => o.orderStatus === 'delivered').length;
     const totalRevenue = orders
@@ -244,6 +265,15 @@ export const Admin: React.FC = () => {
       endDate: orderDateTo || undefined,
       status: orderStatusFilter,
     });
+    if (count === 0) {
+      showToast('No orders match the current filters to export.', 'info');
+      return;
+    }
+    showToast(`Exported ${count} order(s) to ${filename}`);
+  };
+
+  const handleAdminExportFilteredCsv = () => {
+    const { count, filename } = exportOrdersToCsv(filteredOrders, config.brandName);
     if (count === 0) {
       showToast('No orders match the current filters to export.', 'info');
       return;
@@ -290,6 +320,9 @@ export const Admin: React.FC = () => {
     if (!opened) {
       showToast('Popup blocked — allow popups to open WhatsApp.', 'error');
     } else {
+      if (order.orderStatus === 'prepared') {
+        updateOrder(order.id, { orderStatus: 'whatsapp_opened' });
+      }
       showToast(`WhatsApp opened for ${order.orderNumber}.`, 'info');
     }
   };
@@ -699,7 +732,7 @@ export const Admin: React.FC = () => {
               </div>
               <div className="bg-white border border-[#E6E3DA] p-4">
                 <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#92400E]">
-                  Pending Orders
+                  Pending / Prepared
                 </p>
                 <p className="font-serif text-2xl text-[#92400E] mt-1 tabular-nums">
                   {orderKpis.pendingOrders}
@@ -761,8 +794,8 @@ export const Admin: React.FC = () => {
                   >
                     <option value="all">All Statuses</option>
                     {ORDER_STATUS_OPTIONS.map((s) => (
-                      <option key={s} value={s} className="capitalize">
-                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      <option key={s} value={s}>
+                        {ORDER_STATUS_LABELS[s] || s}
                       </option>
                     ))}
                   </select>
@@ -810,6 +843,15 @@ export const Admin: React.FC = () => {
                 )}
                 <button
                   type="button"
+                  onClick={handleAdminExportFilteredCsv}
+                  disabled={filteredOrders.length === 0}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#064E3B] hover:bg-[#F8F7F2] disabled:opacity-45 text-[#064E3B] text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>Export CSV ({filteredOrders.length})</span>
+                </button>
+                <button
+                  type="button"
                   onClick={handleAdminExportFilteredExcel}
                   disabled={filteredOrders.length === 0}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-[#064E3B] hover:bg-[#022C22] disabled:opacity-45 text-white text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
@@ -817,6 +859,24 @@ export const Admin: React.FC = () => {
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#D4AF37]" />
                   <span>Export Excel ({filteredOrders.length})</span>
                 </button>
+                {orders.length > 0 && (
+                  <HoldToConfirm
+                    onConfirm={() => {
+                      clearOrders();
+                      try {
+                        localStorage.removeItem('favrixa_active_prepared_order_v1');
+                      } catch {
+                        // ignore
+                      }
+                      showToast('Local order history cleared.', 'info');
+                    }}
+                    label="Hold to Clear Orders"
+                    holdingLabel="Keep holding..."
+                    confirmedLabel="Cleared"
+                    helperText="Press & hold to clear all local orders"
+                    variant="subtle"
+                  />
+                )}
               </div>
             </div>
 
@@ -893,7 +953,7 @@ export const Admin: React.FC = () => {
                           >
                             {ORDER_STATUS_OPTIONS.map((s) => (
                               <option key={s} value={s}>
-                                {s.charAt(0).toUpperCase() + s.slice(1)}
+                                {ORDER_STATUS_LABELS[s] || s}
                               </option>
                             ))}
                             {order.orderStatus === 'packed' && (

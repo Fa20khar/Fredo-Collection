@@ -89,35 +89,56 @@ export function isValidEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
 }
 
+const ORDER_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function randomAlphanumericSuffix(length = 4): string {
+  let out = '';
+  const hasCrypto =
+    typeof globalThis !== 'undefined' &&
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.getRandomValues === 'function';
+
+  if (hasCrypto) {
+    const bytes = new Uint8Array(length);
+    globalThis.crypto.getRandomValues(bytes);
+    for (let i = 0; i < length; i++) {
+      out += ORDER_ID_ALPHABET[bytes[i] % ORDER_ID_ALPHABET.length];
+    }
+    return out;
+  }
+
+  for (let i = 0; i < length; i++) {
+    out += ORDER_ID_ALPHABET[Math.floor(Math.random() * ORDER_ID_ALPHABET.length)];
+  }
+  return out;
+}
+
 /**
- * Generates a unique sequential order ID in the format FVX-YYYY-0001.
- * Scans existing order numbers in the current year to prevent collisions.
+ * Generates a locally unique, collision-resistant Order ID in format:
+ * FAV-YYYYMMDD-XXXX (e.g. FAV-20270101-A8K2)
+ *
+ * Uses browser crypto.getRandomValues where available and verifies against
+ * locally stored Order IDs to avoid collisions.
+ * Note: Frontend-only IDs cannot be guaranteed globally unique across devices.
  */
 export function generateOrderNumber(
   existingOrderNumbers: string[] = [],
-  prefix = 'FVX'
+  prefix = 'FAV'
 ): string {
-  const year = new Date().getFullYear();
-  const safePrefix = prefix.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'FVX';
-  const pattern = new RegExp(`^${safePrefix}-${year}-(\\d+)$`, 'i');
-  let maxSeq = 0;
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const dateStamp = `${y}${m}${d}`;
+  const safePrefix = prefix.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'FAV';
 
-  for (const raw of existingOrderNumbers) {
-    const match = raw.trim().match(pattern);
-    if (match) {
-      const n = parseInt(match[1], 10);
-      if (Number.isFinite(n) && n < 100000 && n > maxSeq) {
-        maxSeq = n;
-      }
+  const existingSet = new Set(existingOrderNumbers.map((s) => s.trim().toLowerCase()));
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const candidate = `${safePrefix}-${dateStamp}-${randomAlphanumericSuffix(4)}`;
+    if (!existingSet.has(candidate.toLowerCase())) {
+      return candidate;
     }
   }
 
-  let candidate = `${safePrefix}-${year}-${String(maxSeq + 1).padStart(4, '0')}`;
-  const lowerSet = new Set(existingOrderNumbers.map((s) => s.toLowerCase()));
-  let bump = maxSeq + 2;
-  while (lowerSet.has(candidate.toLowerCase())) {
-    candidate = `${safePrefix}-${year}-${String(bump++).padStart(4, '0')}`;
-  }
-
-  return candidate;
+  return `${safePrefix}-${dateStamp}-${randomAlphanumericSuffix(6)}`;
 }

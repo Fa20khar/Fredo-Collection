@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { products as initialProducts, Product } from '../data/products';
-import { defaultStoreConfig, StoreConfig, computeDeliveryFee } from '../data/config';
+import {
+  defaultStoreConfig,
+  StoreConfig,
+  computeDeliveryFee,
+  isBankTransferConfigured,
+} from '../data/config';
 import {
   TickerConfig,
   normalizeTickerConfig,
@@ -8,6 +13,8 @@ import {
 import { generateOrderNumber } from '../utils/pakistan';
 
 export type OrderStatus =
+  | 'prepared'
+  | 'whatsapp_opened'
   | 'pending'
   | 'confirmed'
   | 'processing'
@@ -102,6 +109,7 @@ interface StoreContextType {
     notes?: string;
   }) => Order;
   updateOrder: (id: string, updates: Partial<Order>) => void;
+  clearOrders: () => void;
   getOrderByNumber: (orderNumber: string) => Order | undefined;
 
   customers: CustomerRecord[];
@@ -199,6 +207,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               }
             : item
         );
+        const hydratedBankDetails = {
+          ...defaultStoreConfig.bankDetails,
+          ...(parsed.bankDetails || {}),
+        };
+        const bankReady = isBankTransferConfigured(hydratedBankDetails);
+        const rawPaymentMethods: StoreConfig['paymentMethods'] = Array.isArray(
+          parsed.paymentMethods
+        )
+          ? parsed.paymentMethods
+          : defaultStoreConfig.paymentMethods;
+        const hydratedPaymentMethods = rawPaymentMethods.map((pm) =>
+          pm.id === 'bank_transfer'
+            ? {
+                ...pm,
+                configured: bankReady,
+                enabled: bankReady ? pm.enabled : false,
+              }
+            : pm
+        );
         return {
           ...defaultStoreConfig,
           ...parsed,
@@ -213,11 +240,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             ...migratedTicker,
             items: migratedTickerItems,
           },
-          bankDetails: { ...defaultStoreConfig.bankDetails, ...(parsed.bankDetails || {}) },
+          bankDetails: hydratedBankDetails,
           socialLinks: { ...defaultStoreConfig.socialLinks, ...(parsed.socialLinks || {}) },
-          paymentMethods: Array.isArray(parsed.paymentMethods)
-            ? parsed.paymentMethods
-            : defaultStoreConfig.paymentMethods,
+          paymentMethods: hydratedPaymentMethods,
           cityShippingRates: Array.isArray(parsed.cityShippingRates)
             ? parsed.cityShippingRates
             : defaultStoreConfig.cityShippingRates,
@@ -290,7 +315,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const createOrder: StoreContextType['createOrder'] = (input) => {
     const existingNumbers = orders.map((o) => o.orderNumber);
-    const orderNumber = generateOrderNumber(existingNumbers, 'FVX');
+    const orderNumber = generateOrderNumber(existingNumbers, 'FAV');
     const createdAt = new Date().toISOString();
     const order: Order = {
       id: `ord-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -298,20 +323,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       createdAt,
       customer: input.customer,
       items: input.items,
-      subtotal: input.subtotal,
-      discount: input.discount,
+      subtotal: Math.round(input.subtotal),
+      discount: Math.round(input.discount),
       promoCode: input.promoCode,
-      deliveryFee: input.deliveryFee,
-      total: input.total,
+      deliveryFee: Math.round(input.deliveryFee),
+      total: Math.round(input.total),
       paymentMethod: input.paymentMethod,
       paymentStatus: input.paymentMethod === 'bank_transfer' ? 'awaiting_verification' : 'unpaid',
       paymentReference: input.paymentReference,
-      orderStatus: 'pending',
+      orderStatus: 'prepared',
       statusHistory: [
         {
-          status: 'pending',
+          status: 'prepared',
           at: createdAt,
-          note: 'Order saved locally awaiting WhatsApp confirmation.',
+          note: 'Order prepared and saved locally. Not yet sent or confirmed on WhatsApp.',
         },
       ],
       courierPartner: 'manual',
@@ -366,21 +391,42 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
   };
 
+  const clearOrders = () => {
+    setOrders([]);
+  };
+
   const getOrderByNumber = (orderNumber: string) =>
     orders.find((o) => o.orderNumber.toLowerCase() === orderNumber.trim().toLowerCase());
 
   const updateConfig = (updates: Partial<StoreConfig>) => {
-    setConfig((prev) => ({
-      ...prev,
-      ...updates,
-      ticker: updates.ticker ? normalizeTickerConfig(updates.ticker) : prev.ticker,
-      allPhonesDisplay:
-        updates.phoneDisplay || updates.secondaryPhoneDisplay
-          ? [updates.phoneDisplay ?? prev.phoneDisplay, updates.secondaryPhoneDisplay ?? prev.secondaryPhoneDisplay]
-              .filter(Boolean)
-              .join(' / ')
-          : prev.allPhonesDisplay,
-    }));
+    setConfig((prev) => {
+      const nextBank = updates.bankDetails
+        ? { ...prev.bankDetails, ...updates.bankDetails }
+        : prev.bankDetails;
+      const bankReady = isBankTransferConfigured(nextBank);
+      const nextPaymentMethods = (updates.paymentMethods ?? prev.paymentMethods).map((pm) =>
+        pm.id === 'bank_transfer'
+          ? {
+              ...pm,
+              configured: bankReady,
+              enabled: bankReady ? pm.enabled : false,
+            }
+          : pm
+      );
+      return {
+        ...prev,
+        ...updates,
+        bankDetails: nextBank,
+        paymentMethods: nextPaymentMethods,
+        ticker: updates.ticker ? normalizeTickerConfig(updates.ticker) : prev.ticker,
+        allPhonesDisplay:
+          updates.phoneDisplay || updates.secondaryPhoneDisplay
+            ? [updates.phoneDisplay ?? prev.phoneDisplay, updates.secondaryPhoneDisplay ?? prev.secondaryPhoneDisplay]
+                .filter(Boolean)
+                .join(' / ')
+            : prev.allPhonesDisplay,
+      };
+    });
   };
 
   /**
@@ -444,6 +490,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         orders,
         createOrder,
         updateOrder,
+        clearOrders,
         getOrderByNumber,
         customers,
         config,

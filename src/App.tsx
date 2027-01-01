@@ -18,6 +18,7 @@ import { Shop } from './pages/Shop';
 import { ProductDetails } from './pages/ProductDetails';
 import { CartPage } from './pages/CartPage';
 import { OrderConfirmation } from './pages/OrderConfirmation';
+import { OrderHistory } from './pages/OrderHistory';
 import { WishlistPage } from './pages/WishlistPage';
 import { About } from './pages/About';
 import { Contact } from './pages/Contact';
@@ -47,6 +48,7 @@ export default function App() {
                         <Route path="/product/:id" element={<ProductDetails />} />
                         <Route path="/cart" element={<CartPage />} />
                         <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmation />} />
+                        <Route path="/orders" element={<OrderHistory />} />
                         <Route path="/wishlist" element={<WishlistPage />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/contact" element={<Contact />} />

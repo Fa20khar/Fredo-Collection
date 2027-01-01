@@ -12,6 +12,9 @@ import {
   FileDown,
   FileSpreadsheet,
   Info,
+  Copy,
+  Check,
+  History,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
@@ -29,6 +32,8 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
+  prepared: 'Prepared (Not Sent)',
+  whatsapp_opened: 'WhatsApp Opened (Unconfirmed)',
   pending: 'Pending Confirmation',
   confirmed: 'Confirmed',
   processing: 'Processing',
@@ -40,9 +45,10 @@ const STATUS_LABELS: Record<string, string> = {
 
 export const OrderConfirmation: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
-  const { getOrderByNumber, config } = useStore();
+  const { getOrderByNumber, updateOrder, config } = useStore();
   const { showToast } = useToast();
   const [pdfBusy, setPdfBusy] = React.useState(false);
+  const [copiedId, setCopiedId] = React.useState(false);
 
   const order = orderNumber ? getOrderByNumber(orderNumber) : undefined;
 
@@ -156,18 +162,38 @@ export const OrderConfirmation: React.FC = () => {
     showToast(`Exported ${filename}`);
   };
 
+  const handleCopyOrderId = async () => {
+    try {
+      await navigator.clipboard.writeText(order.orderNumber);
+      setCopiedId(true);
+      showToast(`Copied Order ID ${order.orderNumber}`);
+      window.setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      showToast('Could not copy Order ID automatically.', 'error');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8F7F2] py-10 md:py-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         {/* Top Action Bar (hidden on print) */}
         <div className="no-print flex flex-wrap items-center justify-between gap-4 mb-8">
-          <Link
-            to="/shop"
-            className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#022C22]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Continue Shopping
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#022C22]"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Continue Shopping
+            </Link>
+            <Link
+              to="/orders"
+              className="inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.14em] uppercase text-[#6B7280] hover:text-[#064E3B]"
+            >
+              <History className="w-3.5 h-3.5" />
+              Order History
+            </Link>
+          </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
@@ -198,6 +224,11 @@ export const OrderConfirmation: React.FC = () => {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                if (order.orderStatus === 'prepared') {
+                  updateOrder(order.id, { orderStatus: 'whatsapp_opened' });
+                }
+              }}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#064E3B] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#022C22] transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -234,9 +265,29 @@ export const OrderConfirmation: React.FC = () => {
                   Local Reference Ready
                 </span>
               </div>
-              <p className="font-serif text-2xl text-[#0B0B0B] tabular-nums">
-                {order.orderNumber}
-              </p>
+              <div className="flex items-center sm:justify-end gap-2">
+                <p className="font-serif text-2xl text-[#0B0B0B] tabular-nums">
+                  {order.orderNumber}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleCopyOrderId}
+                  className="no-print inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-[#F8F7F2] hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
+                  aria-label="Copy Order ID"
+                >
+                  {copiedId ? (
+                    <>
+                      <Check className="w-3 h-3" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <p className="text-xs text-[#6B7280] mt-1">{formattedDate}</p>
               <p className="text-xs text-[#064E3B] font-medium mt-1">
                 Status: {STATUS_LABELS[order.orderStatus] || order.orderStatus}

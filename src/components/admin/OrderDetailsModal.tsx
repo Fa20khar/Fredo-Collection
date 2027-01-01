@@ -32,6 +32,8 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
+  'prepared',
+  'whatsapp_opened',
   'pending',
   'confirmed',
   'processing',
@@ -39,6 +41,18 @@ const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   'delivered',
   'cancelled',
 ];
+
+const STATUS_DISPLAY_LABELS: Record<string, string> = {
+  prepared: 'Prepared',
+  whatsapp_opened: 'WhatsApp Opened',
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  processing: 'Processing',
+  packed: 'Packed',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
 
 const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = [
   'unpaid',
@@ -48,6 +62,8 @@ const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = [
 ];
 
 const STATUS_BADGE_MAP: Record<string, string> = {
+  prepared: 'bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]',
+  whatsapp_opened: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40',
   pending: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40',
   confirmed: 'bg-[#DBEAFE] text-[#1E40AF] border-[#3B82F6]/40',
   processing: 'bg-[#EDE9FE] text-[#5B21B6] border-[#8B5CF6]/40',
@@ -133,6 +149,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
     if (!opened) {
       showToast('Popup blocked — allow popups to open WhatsApp.', 'error');
     } else {
+      if (order.orderStatus === 'prepared') {
+        onUpdateOrder(order.id, { orderStatus: 'whatsapp_opened' });
+      }
       showToast('WhatsApp opened with structured order summary.', 'info');
     }
   };
@@ -181,7 +200,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                       STATUS_BADGE_MAP[order.orderStatus] || STATUS_BADGE_MAP.pending
                     }`}
                   >
-                    {order.orderStatus}
+                    {STATUS_DISPLAY_LABELS[order.orderStatus] || order.orderStatus}
                   </span>
                 </div>
                 <p className="text-xs text-white/75 mt-1">
@@ -325,7 +344,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                       >
                         {ORDER_STATUS_OPTIONS.map((s) => (
                           <option key={s} value={s}>
-                            {s.charAt(0).toUpperCase() + s.slice(1)}
+                            {STATUS_DISPLAY_LABELS[s] || s}
                           </option>
                         ))}
                       </select>
@@ -442,8 +461,8 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     {timeline.map((evt, idx) => (
                       <li key={`${evt.status}-${idx}`} className="relative">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#064E3B] bg-white absolute -start-[23px] top-0.5" />
-                        <p className="text-xs font-semibold text-[#0B0B0B] capitalize">
-                          {evt.status}
+                        <p className="text-xs font-semibold text-[#0B0B0B]">
+                          {STATUS_DISPLAY_LABELS[evt.status] || evt.status}
                         </p>
                         <p className="text-[11px] text-[#6B7280] tabular-nums">
                           {new Date(evt.at).toLocaleString('en-PK')}

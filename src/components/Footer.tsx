@@ -208,6 +208,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/orders" className="hover:text-white transition-colors">
+                  Order History (Local)
+                </Link>
+              </li>
+              <li>
                 <button
                   type="button"
                   onClick={() => setIsSizeGuideOpen(true)}

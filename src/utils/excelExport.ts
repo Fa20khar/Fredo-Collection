@@ -9,6 +9,8 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
+  prepared: 'Prepared',
+  whatsapp_opened: 'WhatsApp Opened',
   pending: 'Pending',
   confirmed: 'Confirmed',
   processing: 'Processing',
