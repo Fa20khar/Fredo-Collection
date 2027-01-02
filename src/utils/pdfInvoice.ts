@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Order } from '../context/StoreContext';
-import { StoreConfig } from '../data/config';
+import { StoreConfig, isBankTransferConfigured } from '../data/config';
 import { formatPKR } from './currency';
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -82,20 +82,48 @@ async function loadImageAsDataUrl(
  */
 function renderRtlTextImage(text: string): { dataUrl: string; aspect: number } | null {
   try {
-    const canvas = document.createElement('canvas');
     const width = 920;
-    const height = 56;
+    const maxTextWidth = width - 20;
+    const font = '500 22px "Noto Nastaliq Urdu", "Segoe UI", Arial, sans-serif';
+    const lineHeight = 36;
+    const probe = document.createElement('canvas');
+    const pctx = probe.getContext('2d');
+    if (!pctx) return null;
+    pctx.font = font;
+
+    // Word-wrap long RTL notes cleanly onto multiple lines (up to 4 lines)
+    const words = text.trim().split(/\s+/);
+    const lines: string[] = [];
+    let current = '';
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (pctx.measureText(candidate).width <= maxTextWidth || !current) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = word;
+        if (lines.length >= 3) break;
+      }
+    }
+    if (current && lines.length < 4) lines.push(current);
+    if (lines.length === 0) return null;
+
+    const height = Math.max(56, lines.length * lineHeight + 18);
+    const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.clearRect(0, 0, width, height);
-    ctx.font = '500 22px "Noto Nastaliq Urdu", "Segoe UI", Arial, sans-serif';
+    ctx.font = font;
     ctx.fillStyle = '#374151';
     ctx.direction = 'rtl';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, width - 8, height / 2);
+    lines.forEach((line, idx) => {
+      const y = (height - lines.length * lineHeight) / 2 + idx * lineHeight + lineHeight / 2;
+      ctx.fillText(line, width - 10, y);
+    });
     return { dataUrl: canvas.toDataURL('image/png'), aspect: width / height };
   } catch {
     return null;
@@ -181,13 +209,16 @@ export async function downloadOrderPdfInvoice(
   doc.setFontSize(12);
   doc.text(order.orderNumber, pageWidth - margin, 21.5, { align: 'right' });
 
-  const orderDateStr = new Date(order.createdAt).toLocaleString('en-PK', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const parsedOrderDate = new Date(order.createdAt);
+  const orderDateStr = Number.isNaN(parsedOrderDate.getTime())
+    ? order.createdAt || '—'
+    : parsedOrderDate.toLocaleString('en-PK', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(229, 231, 235);
@@ -198,31 +229,10 @@ export async function downloadOrderPdfInvoice(
   doc.setFont('helvetica', 'bold');
   doc.text(`STATUS: ${statusText.toUpperCase()}`, pageWidth - margin, 32.5, { align: 'right' });
 
-  // Customer & Order Summary Cards
+  // Customer & Order Summary Cards (dynamic height to prevent clipping long addresses/references)
   const cardTop = 46;
   const colGap = 6;
   const colWidth = (pageWidth - margin * 2 - colGap) / 2;
-
-  doc.setFillColor(...offWhite);
-  doc.setDrawColor(...border);
-  doc.rect(margin, cardTop, colWidth, 38, 'FD');
-  doc.rect(margin + colWidth + colGap, cardTop, colWidth, 38, 'FD');
-
-  // Left card: Customer Details
-  doc.setTextColor(...emerald);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.text('CUSTOMER & DELIVERY ADDRESS', margin + 4, cardTop + 6.5);
-
-  doc.setTextColor(...ink);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.text(order.customer.fullName, margin + 4, cardTop + 12.5);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(...muted);
-  doc.text(`Phone: ${order.customer.phone}`, margin + 4, cardTop + 17.5);
 
   const addrLine = [order.customer.houseNo, order.customer.streetAddress]
     .filter(Boolean)
@@ -235,17 +245,15 @@ export async function downloadOrderPdfInvoice(
   ]
     .filter(Boolean)
     .join(', ');
-  const wrappedAddr = doc.splitTextToSize(`${addrLine}${addrLine && cityLine ? ' — ' : ''}${cityLine}`, colWidth - 8);
-  doc.text(wrappedAddr.slice(0, 3), margin + 4, cardTop + 23);
-
-  // Right card: Order & Payment Info
-  const rightX = margin + colWidth + colGap + 4;
-  doc.setTextColor(...emerald);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('ORDER & PAYMENT SUMMARY', rightX, cardTop + 6.5);
+  const wrappedName = doc.splitTextToSize(order.customer.fullName || 'Customer', colWidth - 8);
+  const wrappedAddr = doc.splitTextToSize(
+    `${addrLine}${addrLine && cityLine ? ' — ' : ''}${cityLine}`,
+    colWidth - 8
+  );
+  const leftContentH = 12 + wrappedName.slice(0, 2).length * 4.2 + 5 + wrappedAddr.slice(0, 5).length * 3.8 + 4;
 
-  doc.setFontSize(8.5);
   const paymentLabel = PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod;
   const infoRows: Array<[string, string]> = [
     ['Order ID:', order.orderNumber],
@@ -256,14 +264,52 @@ export async function downloadOrderPdfInvoice(
   if (order.paymentReference) {
     infoRows.push(['Transaction Ref:', order.paymentReference]);
   }
+  const rightContentH = 12 + infoRows.length * 5.2 + 5;
+  const cardHeight = Math.max(40, leftContentH, rightContentH);
+
+  doc.setFillColor(...offWhite);
+  doc.setDrawColor(...border);
+  doc.rect(margin, cardTop, colWidth, cardHeight, 'FD');
+  doc.rect(margin + colWidth + colGap, cardTop, colWidth, cardHeight, 'FD');
+
+  // Left card: Customer Details
+  doc.setTextColor(...emerald);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.text('CUSTOMER & DELIVERY ADDRESS', margin + 4, cardTop + 6.5);
+
+  doc.setTextColor(...ink);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.text(wrappedName.slice(0, 2), margin + 4, cardTop + 12.5);
+
+  const phoneY = cardTop + 12.5 + wrappedName.slice(0, 2).length * 4.3;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...muted);
+  doc.text(`Phone: ${order.customer.phone}`, margin + 4, phoneY);
+  doc.text(wrappedAddr.slice(0, 5), margin + 4, phoneY + 5);
+
+  // Right card: Order & Payment Info
+  const rightX = margin + colWidth + colGap + 4;
+  const rightEdgeX = margin + colWidth * 2 + colGap - 4;
+  doc.setTextColor(...emerald);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.text('ORDER & PAYMENT SUMMARY', rightX, cardTop + 6.5);
+
+  doc.setFontSize(8.2);
   infoRows.forEach(([label, value], idx) => {
     const ry = cardTop + 13 + idx * 5.2;
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...muted);
     doc.text(label, rightX, ry);
+    const labelW = doc.getTextWidth(label);
+    const maxValW = Math.max(20, colWidth - 11 - labelW);
+    const safeVal = doc.splitTextToSize(value, maxValW)[0] || '';
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...ink);
-    doc.text(value, margin + colWidth * 2 + colGap - 4, ry, { align: 'right' });
+    doc.text(safeVal, rightEdgeX, ry, { align: 'right' });
   });
 
   // Load product thumbnails in parallel (best-effort; never blocks on failures)
@@ -284,7 +330,7 @@ export async function downloadOrderPdfInvoice(
   ]);
 
   autoTable(doc, {
-    startY: cardTop + 45,
+    startY: cardTop + cardHeight + 7,
     margin: { left: margin, right: margin },
     head: [['Photo', 'Product / SKU', 'Size / Color', 'Qty', 'Unit Price', 'Subtotal']],
     body: tableRows,
@@ -408,27 +454,32 @@ export async function downloadOrderPdfInvoice(
     }
   }
 
-  // Bank transfer details when applicable
-  if (order.paymentMethod === 'bank_transfer') {
-    const bankY = y + 40;
-    if (bankY + 20 < pageHeight - 16) {
-      doc.setFillColor(...offWhite);
-      doc.setDrawColor(...gold);
-      doc.setLineWidth(0.3);
-      doc.rect(margin, bankY, pageWidth - margin * 2, 18, 'FD');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(...emerald);
-      doc.text('BANK TRANSFER DETAILS (MANUAL VERIFICATION)', margin + 4, bankY + 5.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
-      doc.setTextColor(...ink);
-      doc.text(
-        `${config.bankDetails.bankName}  |  Title: ${config.bankDetails.accountTitle}  |  A/C: ${config.bankDetails.accountNumber}  |  IBAN: ${config.bankDetails.iban}`,
-        margin + 4,
-        bankY + 12
-      );
+  // Bank transfer details only when merchant bank info is actually configured
+  if (order.paymentMethod === 'bank_transfer' && isBankTransferConfigured(config.bankDetails)) {
+    let bankY = y + 40;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    const bankLines = doc.splitTextToSize(
+      `${config.bankDetails.bankName}  |  Title: ${config.bankDetails.accountTitle}  |  A/C: ${config.bankDetails.accountNumber}  |  IBAN: ${config.bankDetails.iban}`,
+      pageWidth - margin * 2 - 8
+    );
+    const boxH = Math.max(18, 10 + bankLines.length * 4.2);
+    if (bankY + boxH > pageHeight - 20) {
+      doc.addPage();
+      bankY = 20;
     }
+    doc.setFillColor(...offWhite);
+    doc.setDrawColor(...gold);
+    doc.setLineWidth(0.3);
+    doc.rect(margin, bankY, pageWidth - margin * 2, boxH, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...emerald);
+    doc.text('BANK TRANSFER DETAILS (MANUAL VERIFICATION)', margin + 4, bankY + 5.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.8);
+    doc.setTextColor(...ink);
+    doc.text(bankLines, margin + 4, bankY + 11);
   }
 
   // Subtle bilingual footer + WhatsApp reminder
@@ -442,14 +493,12 @@ export async function downloadOrderPdfInvoice(
   doc.setTextColor(...deepEmerald);
   doc.text(`Thank you for shopping with ${brand}!`, margin, footerY + 2);
 
+  const footerTextMaxW = pageWidth - margin * 2 - 58;
+  const rawFooterInfo = `${config.addressSummary || 'Pakistan'}  |  ${config.allPhonesDisplay || config.phoneDisplay}  |  ${config.email}`;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.3);
   doc.setTextColor(...muted);
-  doc.text(
-    `${config.addressSummary || 'Pakistan'}  |  ${config.allPhonesDisplay || config.phoneDisplay}  |  ${config.email}`,
-    margin,
-    footerY + 6.5
-  );
+  doc.text(doc.splitTextToSize(rawFooterInfo, footerTextMaxW).slice(0, 1), margin, footerY + 6.5);
 
   // Subtle Urdu thank-you caption rasterized cleanly
   const urduFooter = renderRtlTextImage(`شکریہ! ${brand} سے خریداری کا شکریہ`);

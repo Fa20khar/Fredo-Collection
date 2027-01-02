@@ -21,7 +21,10 @@ export const About: React.FC = () => {
           <img
             src={imageAssets.atelier.src}
             onError={(e) => {
-              (e.target as HTMLImageElement).src = imageAssets.hero.src;
+              const img = e.currentTarget;
+              if (img.dataset.fallbackApplied) return;
+              img.dataset.fallbackApplied = '1';
+              img.src = imageAssets.hero.src;
             }}
             alt={imageAssets.atelier.alt}
             referrerPolicy="no-referrer"
@@ -72,7 +75,10 @@ export const About: React.FC = () => {
               <img
                 src="/images/ladies_bin_saeed.jpg"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/images/ladies_mother_care.jpg';
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = '1';
+                  img.src = '/images/ladies_mother_care.jpg';
                 }}
                 alt={`${config.brandName} Women's Collection`}
                 referrerPolicy="no-referrer"
@@ -83,7 +89,10 @@ export const About: React.FC = () => {
               <img
                 src="/images/gents_wool_shadar.jpg"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/images/gents_asli_sona.jpg';
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = '1';
+                  img.src = '/images/gents_asli_sona.jpg';
                 }}
                 alt={`${config.brandName} Men's Collection`}
                 referrerPolicy="no-referrer"

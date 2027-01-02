@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Phone,
@@ -14,6 +14,17 @@ import { useStore } from '../context/StoreContext';
 import { SizeGuideModal } from './SizeGuideModal';
 import { BrandLogo } from './BrandLogo';
 import { formatPKR } from '../utils/currency';
+import { isValidEmail } from '../utils/pakistan';
+
+function isSafeHttpUrl(url?: string): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 export const Footer: React.FC = () => {
   const { config } = useStore();
@@ -22,21 +33,38 @@ export const Footer: React.FC = () => {
   const [footerEmail, setFooterEmail] = useState('');
   const [footerSubscribed, setFooterSubscribed] = useState(false);
 
+  useEffect(() => {
+    if (!activeModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal]);
+
   const handleFooterSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!footerEmail || !footerEmail.includes('@')) return;
+    const clean = footerEmail.trim().toLowerCase();
+    if (!isValidEmail(clean)) return;
     try {
-      localStorage.setItem('velmora_newsletter_email', footerEmail.trim().toLowerCase());
+      localStorage.setItem('velmora_newsletter_email', clean);
+      localStorage.setItem('velmora_newsletter_date', new Date().toISOString());
     } catch {
       // ignore
     }
     setFooterSubscribed(true);
   };
 
-  const hasSocials =
-    config.socialLinks.instagram ||
-    config.socialLinks.facebook ||
-    config.socialLinks.tiktok;
+  const safeInstagram = isSafeHttpUrl(config.socialLinks.instagram)
+    ? config.socialLinks.instagram
+    : '';
+  const safeFacebook = isSafeHttpUrl(config.socialLinks.facebook)
+    ? config.socialLinks.facebook
+    : '';
+  const safeTiktok = isSafeHttpUrl(config.socialLinks.tiktok)
+    ? config.socialLinks.tiktok
+    : '';
+  const hasSocials = Boolean(safeInstagram || safeFacebook || safeTiktok);
 
   return (
     <footer className="bg-[#022C22] text-[#F8F7F2] pt-16 pb-10 border-t border-[#D4AF37]/25">
@@ -73,10 +101,10 @@ export const Footer: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#C5A45A] text-[#022C22] font-semibold text-xs tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                  className="fx-btn-gold fx-shimmer-sweep fx-arrow-slide px-5 py-2.5 bg-[#D4AF37] hover:bg-[#C5A45A] text-[#022C22] font-semibold text-xs tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <span>Join</span>
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-3.5 h-3.5 fx-arrow-icon fx-arrow-diag" />
                 </button>
               </form>
             )}
@@ -96,7 +124,7 @@ export const Footer: React.FC = () => {
                 href={`https://wa.me/${config.whatsappNumber.replace(/\D/g, '')}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-9 h-9 border border-white/20 hover:border-[#D4AF37] hover:text-[#D4AF37] text-white flex items-center justify-center transition-colors"
+                className="fx-btn-hero-secondary w-9 h-9 border border-white/20 hover:border-[#D4AF37] hover:text-[#D4AF37] text-white flex items-center justify-center"
                 aria-label="WhatsApp"
                 title="WhatsApp"
               >
@@ -104,7 +132,7 @@ export const Footer: React.FC = () => {
               </a>
               <a
                 href={`mailto:${config.email}`}
-                className="w-9 h-9 border border-white/20 hover:border-[#D4AF37] hover:text-[#D4AF37] text-white flex items-center justify-center transition-colors"
+                className="fx-btn-hero-secondary w-9 h-9 border border-white/20 hover:border-[#D4AF37] hover:text-[#D4AF37] text-white flex items-center justify-center"
                 aria-label="Email"
                 title="Email"
               >
@@ -113,9 +141,9 @@ export const Footer: React.FC = () => {
             </div>
             {hasSocials && (
               <div className="flex flex-wrap gap-3 text-xs text-white/65">
-                {config.socialLinks.instagram && (
+                {safeInstagram && (
                   <a
-                    href={config.socialLinks.instagram}
+                    href={safeInstagram}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#D4AF37]"
@@ -123,9 +151,9 @@ export const Footer: React.FC = () => {
                     Instagram
                   </a>
                 )}
-                {config.socialLinks.facebook && (
+                {safeFacebook && (
                   <a
-                    href={config.socialLinks.facebook}
+                    href={safeFacebook}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#D4AF37]"
@@ -133,9 +161,9 @@ export const Footer: React.FC = () => {
                     Facebook
                   </a>
                 )}
-                {config.socialLinks.tiktok && (
+                {safeTiktok && (
                   <a
-                    href={config.socialLinks.tiktok}
+                    href={safeTiktok}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#D4AF37]"
@@ -314,7 +342,12 @@ export const Footer: React.FC = () => {
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setActiveModal(null)}
           />
-          <div className="relative w-full max-w-xl bg-white text-[#0B0B0B] p-6 sm:p-8 z-10 border border-[#E6E3DA] max-h-[80vh] overflow-y-auto">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeModal === 'shipping' ? 'Delivery information' : 'Exchange and return policy'}
+            className="relative w-full max-w-xl bg-white text-[#0B0B0B] p-6 sm:p-8 z-10 border border-[#E6E3DA] max-h-[80vh] overflow-y-auto"
+          >
             <button
               type="button"
               onClick={() => setActiveModal(null)}
@@ -340,8 +373,10 @@ export const Footer: React.FC = () => {
                   </p>
                   <p>
                     <strong className="text-[#0B0B0B]">Standard Charges:</strong>{' '}
-                    {formatPKR(config.estimatedDeliveryFee)} nationwide. Free delivery on
-                    orders of {formatPKR(config.freeDeliveryThreshold)} or above.
+                    {formatPKR(config.estimatedDeliveryFee)} nationwide.
+                    {config.freeDeliveryThreshold > 0
+                      ? ` Free delivery on orders of ${formatPKR(config.freeDeliveryThreshold)} or above.`
+                      : ''}
                   </p>
                   <p>
                     Tracking numbers are dispatched manually via WhatsApp or phone once

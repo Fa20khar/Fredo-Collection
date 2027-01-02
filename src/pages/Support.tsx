@@ -90,7 +90,9 @@ export const Support: React.FC = () => {
               <ul className="text-sm text-[#777777] space-y-1.5">
                 <li>{config.deliveryEstimatedDays}</li>
                 <li>Default fee: {formatPKR(config.estimatedDeliveryFee)}</li>
-                <li>Free above {formatPKR(config.freeDeliveryThreshold)}</li>
+                {config.freeDeliveryThreshold > 0 && (
+                  <li>Free above {formatPKR(config.freeDeliveryThreshold)}</li>
+                )}
                 <li>Cash on Delivery (COD) nationwide</li>
               </ul>
             </div>

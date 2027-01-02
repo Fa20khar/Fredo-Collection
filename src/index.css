@@ -180,6 +180,306 @@ html {
   }
 }
 
+/* ==========================================================================
+ * FAVRIXA Unified Button & Tactile Interaction System
+ * Compositor-friendly (transform, opacity, box-shadow only)
+ * ========================================================================== */
+
+:root {
+  --fx-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --fx-ease-press: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --fx-dur: 220ms;
+  --fx-dur-press: 110ms;
+}
+
+/* Base tactile press + focus + compositor prep */
+.fx-btn-primary,
+.fx-btn-gold,
+.fx-btn-secondary,
+.fx-btn-hero-secondary,
+.fx-btn-nav,
+.fx-btn-tactile {
+  position: relative;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform var(--fx-dur) var(--fx-ease),
+    box-shadow var(--fx-dur) var(--fx-ease),
+    background-color var(--fx-dur) var(--fx-ease),
+    border-color var(--fx-dur) var(--fx-ease),
+    color var(--fx-dur) var(--fx-ease);
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 1.1px Top-Rim Bevel — Primary Emerald */
+.fx-btn-primary {
+  box-shadow:
+    inset 0 1.1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.3),
+    0 2px 6px -1px rgba(2, 44, 34, 0.22),
+    0 1px 2px rgba(2, 44, 34, 0.14);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate3d(0, -1.5px, 0) scale(1.008);
+    box-shadow:
+      inset 0 1.1px 0 rgba(255, 251, 230, 0.34),
+      inset 0 -1.5px 0 rgba(0, 0, 0, 0.34),
+      0 10px 22px -8px rgba(2, 44, 34, 0.42),
+      0 3px 8px -2px rgba(2, 44, 34, 0.22);
+  }
+}
+
+.fx-btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate3d(0, 1.2px, 0) scale(0.982);
+  transition-duration: var(--fx-dur-press);
+  transition-timing-function: var(--fx-ease-press);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(2, 44, 34, 0.18);
+}
+
+/* 1.1px Top-Rim Bevel — Champagne Gold Primary (Hero / Welcome CTA) */
+.fx-btn-gold {
+  box-shadow:
+    inset 0 1.1px 0 rgba(255, 252, 235, 0.72),
+    inset 0 -1.5px 0 rgba(112, 82, 12, 0.36),
+    0 6px 18px -6px rgba(2, 44, 34, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-btn-gold:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate3d(0, -1.8px, 0) scale(1.012);
+    box-shadow:
+      inset 0 1.1px 0 rgba(255, 253, 242, 0.85),
+      inset 0 -1.5px 0 rgba(112, 82, 12, 0.42),
+      0 14px 28px -8px rgba(212, 175, 55, 0.34),
+      0 6px 14px -4px rgba(2, 44, 34, 0.42);
+  }
+}
+
+.fx-btn-gold:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate3d(0, 1.2px, 0) scale(0.98);
+  transition-duration: var(--fx-dur-press);
+  transition-timing-function: var(--fx-ease-press);
+  box-shadow:
+    inset 0 2px 4px rgba(92, 67, 8, 0.35),
+    inset 0 1px 0 rgba(255, 250, 224, 0.4),
+    0 2px 5px rgba(2, 44, 34, 0.28);
+}
+
+/* 1.1px Top-Rim Bevel — Secondary Light / Outlined */
+.fx-btn-secondary {
+  box-shadow:
+    inset 0 1.1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(2, 44, 34, 0.08),
+    0 1px 3px rgba(2, 44, 34, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate3d(0, -1.2px, 0) scale(1.006);
+    box-shadow:
+      inset 0 1.1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(6, 78, 59, 0.12),
+      0 8px 18px -8px rgba(2, 44, 34, 0.18),
+      0 2px 4px rgba(2, 44, 34, 0.06);
+  }
+}
+
+.fx-btn-secondary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate3d(0, 1px, 0) scale(0.982);
+  transition-duration: var(--fx-dur-press);
+  transition-timing-function: var(--fx-ease-press);
+  box-shadow:
+    inset 0 1.5px 3px rgba(2, 44, 34, 0.14),
+    0 0 0 rgba(2, 44, 34, 0);
+}
+
+/* 1.1px Top-Rim Bevel — Hero Glass Secondary */
+.fx-btn-hero-secondary {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 1.1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 4px 14px -4px rgba(0, 0, 0, 0.28);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-btn-hero-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate3d(0, -1.5px, 0) scale(1.008);
+    box-shadow:
+      inset 0 1.1px 0 rgba(255, 255, 255, 0.56),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+      0 10px 24px -6px rgba(0, 0, 0, 0.38);
+  }
+}
+
+.fx-btn-hero-secondary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate3d(0, 1.2px, 0) scale(0.982);
+  transition-duration: var(--fx-dur-press);
+  transition-timing-function: var(--fx-ease-press);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Navbar Reserve Tactile Action Button */
+.fx-btn-nav {
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-btn-nav:hover:not(:disabled) {
+    background-color: #F8F7F2;
+    border-color: rgba(6, 78, 59, 0.14);
+    transform: translate3d(0, -1px, 0);
+    box-shadow:
+      inset 0 1.1px 0 rgba(255, 255, 255, 0.95),
+      0 4px 10px -4px rgba(2, 44, 34, 0.14);
+  }
+}
+
+.fx-btn-nav:active:not(:disabled) {
+  background-color: #EFECE3;
+  transform: translate3d(0, 0.8px, 0) scale(0.94);
+  transition-duration: var(--fx-dur-press);
+  box-shadow: inset 0 1.5px 3px rgba(2, 44, 34, 0.12);
+}
+
+/* Compact tactile compression for steppers, swatches, icon chips */
+.fx-btn-tactile:active:not(:disabled) {
+  transform: translate3d(0, 0.8px, 0) scale(0.96);
+  transition-duration: var(--fx-dur-press);
+  transition-timing-function: var(--fx-ease-press);
+}
+
+/* Selected Interactive Card 1.1px Top-Rim Bevel */
+.fx-card-bevel {
+  box-shadow:
+    inset 0 1.1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 10px -6px rgba(2, 44, 34, 0.1);
+  transition:
+    box-shadow 300ms var(--fx-ease),
+    border-color 260ms var(--fx-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-card-bevel:hover {
+    box-shadow:
+      inset 0 1.1px 0 rgba(255, 252, 240, 1),
+      0 14px 28px -14px rgba(2, 44, 34, 0.22);
+  }
+}
+
+/* Glass Shimmer Sweep (hover-activated, never distracting) */
+.fx-shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-shimmer-sweep::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: translate3d(-160%, 0, 0) skewX(-20deg);
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(255, 251, 232, 0.14) 56%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transition:
+    transform 680ms var(--fx-ease),
+    opacity 180ms ease;
+}
+
+.fx-btn-gold.fx-shimmer-sweep::before {
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 253, 240, 0.48) 48%,
+    rgba(255, 255, 255, 0.24) 58%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.fx-btn-secondary.fx-shimmer-sweep::before {
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(212, 175, 55, 0.16) 48%,
+    rgba(255, 255, 255, 0.45) 56%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-shimmer-sweep:hover:not(:disabled):not([aria-disabled="true"])::before {
+    opacity: 1;
+    transform: translate3d(280%, 0, 0) skewX(-20deg);
+  }
+}
+
+.fx-shimmer-sweep:focus-visible::before {
+  opacity: 0.7;
+  transform: translate3d(280%, 0, 0) skewX(-20deg);
+}
+
+/* Hover Arrow Micro-Slide (stable text, directional glide) */
+.fx-arrow-icon {
+  transition: transform 220ms var(--fx-ease);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-arrow-slide:hover .fx-arrow-icon,
+  .fx-arrow-slide:focus-visible .fx-arrow-icon,
+  .group:hover .fx-arrow-group-icon {
+    transform: translate3d(4px, 0, 0);
+  }
+
+  .fx-arrow-slide:hover .fx-arrow-left,
+  .fx-arrow-slide:focus-visible .fx-arrow-left {
+    transform: translate3d(-4px, 0, 0);
+  }
+
+  .fx-arrow-slide:hover .fx-arrow-diag,
+  .fx-arrow-slide:focus-visible .fx-arrow-diag {
+    transform: translate3d(2.5px, -2.5px, 0);
+  }
+
+  html[dir="rtl"] .fx-arrow-slide:hover .fx-arrow-icon,
+  html[dir="rtl"] .fx-arrow-slide:focus-visible .fx-arrow-icon,
+  html[dir="rtl"] .group:hover .fx-arrow-group-icon {
+    transform: translate3d(-4px, 0, 0);
+  }
+
+  html[dir="rtl"] .fx-arrow-slide:hover .fx-arrow-left,
+  html[dir="rtl"] .fx-arrow-slide:focus-visible .fx-arrow-left {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+/* Consistent focus ring with gold halo for dark surfaces */
+.fx-btn-gold:focus-visible,
+.fx-btn-hero-secondary:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 2px;
+}
+
 /* Clean invoice printing */
 @media print {
   header, footer, .no-print {
@@ -188,5 +488,27 @@ html {
   body {
     background: #FFFFFF !important;
     color: #0B0B0B !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-shimmer-sweep::before {
+    display: none !important;
+  }
+  .fx-btn-primary:hover,
+  .fx-btn-gold:hover,
+  .fx-btn-secondary:hover,
+  .fx-btn-hero-secondary:hover,
+  .fx-btn-nav:hover,
+  .fx-btn-primary:active,
+  .fx-btn-gold:active,
+  .fx-btn-secondary:active,
+  .fx-btn-hero-secondary:active,
+  .fx-btn-nav:active,
+  .fx-btn-tactile:active,
+  .fx-arrow-slide:hover .fx-arrow-icon,
+  .fx-arrow-slide:hover .fx-arrow-left,
+  .fx-arrow-slide:hover .fx-arrow-diag {
+    transform: none !important;
   }
 }

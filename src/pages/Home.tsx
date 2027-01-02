@@ -109,10 +109,10 @@ export const Home: React.FC = () => {
 
             <Link
               to="/shop"
-              className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase text-[#064E3B] hover:text-[#C5A45A] transition-colors shrink-0"
+              className="fx-arrow-slide inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase text-[#064E3B] hover:text-[#C5A45A] transition-colors shrink-0"
             >
               <span>Shop All ({products.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -168,7 +168,7 @@ export const Home: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setHomeCategory('all')}
-                className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#064E3B] underline cursor-pointer"
+                className="fx-btn-tactile mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#064E3B] underline cursor-pointer"
               >
                 Show All Items
               </button>
@@ -188,7 +188,10 @@ export const Home: React.FC = () => {
               <img
                 src={imageAssets.atelier.src}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = imageAssets.atelier.fallback;
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = '1';
+                  img.src = imageAssets.atelier.fallback;
                 }}
                 alt={imageAssets.atelier.alt}
                 referrerPolicy="no-referrer"
@@ -211,13 +214,13 @@ export const Home: React.FC = () => {
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
                   to="/about"
-                  className="px-7 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase transition-colors"
+                  className="fx-btn-primary fx-shimmer-sweep px-7 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase"
                 >
                   Our Story
                 </Link>
                 <Link
                   to="/contact"
-                  className="px-7 py-3 bg-white hover:bg-[#F8F7F2] text-[#0B0B0B] border border-[#E6E3DA] hover:border-[#064E3B] text-xs font-semibold tracking-[0.16em] uppercase transition-colors"
+                  className="fx-btn-secondary fx-shimmer-sweep px-7 py-3 bg-white hover:bg-[#F8F7F2] text-[#0B0B0B] border border-[#E6E3DA] hover:border-[#064E3B] text-xs font-semibold tracking-[0.16em] uppercase"
                 >
                   Contact Us
                 </Link>

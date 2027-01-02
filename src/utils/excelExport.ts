@@ -73,17 +73,26 @@ export interface ExcelExportOptions {
   status?: string; // 'all' or OrderStatus
 }
 
+function safeExcelText(value: string | undefined | null): string {
+  if (value === null || value === undefined) return '';
+  const text = String(value).replace(/\r\n|\r|\n/g, ' ');
+  return /^[=+\-@\t]/.test(text) ? `'${text}` : text;
+}
+
 function buildRowsForOrders(orders: Order[]): Array<Array<string | number>> {
   const rows: Array<Array<string | number>> = [HEADERS];
 
   for (const order of orders) {
-    const orderDate = new Date(order.createdAt).toLocaleString('en-PK', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const parsedDate = new Date(order.createdAt);
+    const orderDate = Number.isNaN(parsedDate.getTime())
+      ? safeExcelText(order.createdAt || '—')
+      : parsedDate.toLocaleString('en-PK', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
     const fullAddress = [
       order.customer.houseNo,
       order.customer.streetAddress,
@@ -97,13 +106,13 @@ function buildRowsForOrders(orders: Order[]): Array<Array<string | number>> {
 
     if (!order.items.length) {
       rows.push([
-        order.orderNumber,
+        safeExcelText(order.orderNumber),
         orderDate,
-        order.customer.fullName,
-        order.customer.phone,
-        order.customer.province,
-        order.customer.city,
-        fullAddress,
+        safeExcelText(order.customer.fullName),
+        safeExcelText(order.customer.phone),
+        safeExcelText(order.customer.province),
+        safeExcelText(order.customer.city),
+        safeExcelText(fullAddress),
         '—',
         '—',
         '—',
@@ -114,27 +123,27 @@ function buildRowsForOrders(orders: Order[]): Array<Array<string | number>> {
         order.deliveryFee,
         order.discount,
         order.total,
-        paymentLabel,
-        statusLabel,
+        safeExcelText(paymentLabel),
+        safeExcelText(statusLabel),
       ]);
       continue;
     }
 
     order.items.forEach((item, idx) => {
-      const lineSubtotal = item.unitPrice * item.quantity;
+      const lineSubtotal = Math.round(item.unitPrice * item.quantity);
       const isFirstLine = idx === 0;
       rows.push([
-        order.orderNumber,
+        safeExcelText(order.orderNumber),
         orderDate,
-        order.customer.fullName,
-        order.customer.phone,
-        order.customer.province,
-        order.customer.city,
-        fullAddress,
-        item.name,
-        item.sku || item.productId,
-        item.size || 'Standard',
-        item.color || '—',
+        safeExcelText(order.customer.fullName),
+        safeExcelText(order.customer.phone),
+        safeExcelText(order.customer.province),
+        safeExcelText(order.customer.city),
+        safeExcelText(fullAddress),
+        safeExcelText(item.name),
+        safeExcelText(item.sku || item.productId),
+        safeExcelText(item.size || 'Standard'),
+        safeExcelText(item.color || '—'),
         item.quantity,
         item.unitPrice,
         lineSubtotal,
@@ -142,8 +151,8 @@ function buildRowsForOrders(orders: Order[]): Array<Array<string | number>> {
         isFirstLine ? order.deliveryFee : 0,
         isFirstLine ? order.discount : 0,
         isFirstLine ? order.total : 0,
-        paymentLabel,
-        statusLabel,
+        safeExcelText(paymentLabel),
+        safeExcelText(statusLabel),
       ]);
     });
   }
@@ -159,6 +168,7 @@ export function filterOrdersForExport(orders: Order[], options?: ExcelExportOpti
   return orders.filter((order) => {
     if (statusFilter && order.orderStatus !== statusFilter) return false;
     const t = new Date(order.createdAt).getTime();
+    if (Number.isNaN(t)) return startMs === null && endMs === null;
     if (startMs !== null && Number.isFinite(startMs) && t < startMs) return false;
     if (endMs !== null && Number.isFinite(endMs) && t > endMs) return false;
     return true;

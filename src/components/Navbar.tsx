@@ -176,7 +176,7 @@ export const Navbar: React.FC = () => {
                 key={tag}
                 type="button"
                 onClick={() => search.setQuery(tag)}
-                className="text-xs px-3 py-1.5 rounded-full bg-[#F8F7F2] hover:bg-[#064E3B] hover:text-white text-[#0B0B0B] transition-colors cursor-pointer"
+                className="fx-btn-tactile text-xs px-3 py-1.5 rounded-full bg-[#F8F7F2] hover:bg-[#064E3B] hover:text-white text-[#0B0B0B] border border-[#E6E3DA]/80 shadow-[inset_0_1.1px_0_rgba(255,255,255,0.9)] transition-colors cursor-pointer"
               >
                 {tag}
               </button>
@@ -238,10 +238,10 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={handleSubmitQuery}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#C5A45A] py-2 cursor-pointer"
+              className="fx-arrow-slide inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#C5A45A] py-2 cursor-pointer"
             >
               <span>View all results</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 fx-arrow-icon" />
             </button>
           </div>
         </div>
@@ -255,7 +255,7 @@ export const Navbar: React.FC = () => {
               navigate('/shop');
               search.close(false);
             }}
-            className="mt-2 px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase bg-[#064E3B] text-white hover:bg-[#022C22] cursor-pointer"
+            className="fx-btn-primary fx-shimmer-sweep mt-2 px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase bg-[#064E3B] text-white hover:bg-[#022C22] cursor-pointer"
           >
             Browse Collection
           </button>
@@ -279,7 +279,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 -ml-1.5 text-[#0B0B0B] hover:text-[#064E3B] transition-colors cursor-pointer"
+              className="fx-btn-nav lg:hidden p-2 -ml-1.5 text-[#0B0B0B] hover:text-[#064E3B] cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
@@ -429,7 +429,7 @@ export const Navbar: React.FC = () => {
                     initial={reducedMotion ? { opacity: 1 } : { opacity: 0.7 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: reducedMotion ? 0.01 : 0.16 }}
-                    className="p-2 text-[#0B0B0B] hover:text-[#064E3B] transition-colors cursor-pointer"
+                    className="fx-btn-nav p-2 text-[#0B0B0B] hover:text-[#064E3B] cursor-pointer"
                     aria-label="Search collection"
                     title="Search"
                   >
@@ -459,7 +459,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={search.toggle}
-              className="sm:hidden p-2 text-[#0B0B0B] hover:text-[#064E3B] transition-colors cursor-pointer"
+              className="fx-btn-nav sm:hidden p-2 text-[#0B0B0B] hover:text-[#064E3B] cursor-pointer"
               aria-label={search.isOpen ? 'Close search' : 'Search collection'}
               aria-expanded={search.isOpen}
             >
@@ -472,7 +472,7 @@ export const Navbar: React.FC = () => {
 
             <Link
               to="/wishlist"
-              className="relative p-2 text-[#0B0B0B] hover:text-[#064E3B] transition-colors"
+              className="fx-btn-nav relative p-2 text-[#0B0B0B] hover:text-[#064E3B]"
               aria-label={`Wishlist with ${wishlistCount} items`}
               title="Wishlist"
             >
@@ -502,7 +502,7 @@ export const Navbar: React.FC = () => {
                   : { scale: [1, 1.2, 0.94, 1] }
               }
               transition={{ duration: 0.34, ease: LUXURY_EASE }}
-              className="relative p-2 text-[#0B0B0B] hover:text-[#064E3B] transition-colors cursor-pointer"
+              className="fx-btn-nav relative p-2 text-[#0B0B0B] hover:text-[#064E3B] cursor-pointer"
               aria-label={`Shopping bag with ${totalItemsCount} items`}
               title="Shopping Bag"
             >
@@ -632,10 +632,10 @@ export const Navbar: React.FC = () => {
                   href={`https://wa.me/${config.whatsappNumber.replace(/\D/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between w-full py-2.5 px-4 bg-[#064E3B] text-white text-xs font-medium tracking-[0.14em] uppercase hover:bg-[#022C22] transition-colors"
+                  className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide flex items-center justify-between w-full py-2.5 px-4 bg-[#064E3B] text-white text-xs font-medium tracking-[0.14em] uppercase hover:bg-[#022C22]"
                 >
                   <span>Chat on WhatsApp</span>
-                  <ArrowUpRight className="w-4 h-4 text-[#D4AF37]" />
+                  <ArrowUpRight className="w-4 h-4 text-[#D4AF37] fx-arrow-icon fx-arrow-diag" />
                 </a>
                 <div className="text-[11px] text-center text-[#777777] space-y-0.5 tabular-nums">
                   <div>{config.allPhonesDisplay}</div>

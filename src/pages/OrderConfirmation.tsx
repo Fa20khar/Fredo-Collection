@@ -78,7 +78,7 @@ export const OrderConfirmation: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to="/shop"
-              className="px-6 py-3 bg-[#064E3B] text-white text-xs font-medium tracking-[0.16em] uppercase hover:bg-[#022C22] transition-colors"
+              className="fx-btn-primary fx-shimmer-sweep px-6 py-3 bg-[#064E3B] text-white text-xs font-medium tracking-[0.16em] uppercase hover:bg-[#022C22]"
             >
               Continue Shopping
             </Link>
@@ -86,7 +86,7 @@ export const OrderConfirmation: React.FC = () => {
               href={`https://wa.me/${config.whatsappNumber.replace(/\D/g, '')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-6 py-3 border border-[#064E3B] text-[#064E3B] text-xs font-medium tracking-[0.16em] uppercase hover:bg-[#064E3B] hover:text-white transition-colors"
+              className="fx-btn-secondary fx-shimmer-sweep px-6 py-3 border border-[#064E3B] text-[#064E3B] text-xs font-medium tracking-[0.16em] uppercase hover:bg-[#064E3B]/5"
             >
               Contact Support
             </a>
@@ -181,9 +181,9 @@ export const OrderConfirmation: React.FC = () => {
           <div className="flex flex-wrap items-center gap-4">
             <Link
               to="/shop"
-              className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#022C22]"
+              className="fx-arrow-slide inline-flex items-center gap-2 text-xs font-medium tracking-[0.14em] uppercase text-[#064E3B] hover:text-[#022C22]"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="fx-arrow-left w-4 h-4" />
               Continue Shopping
             </Link>
             <Link
@@ -199,7 +199,7 @@ export const OrderConfirmation: React.FC = () => {
               type="button"
               onClick={handleDownloadPdf}
               disabled={pdfBusy}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#022C22] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#064E3B] disabled:opacity-60 transition-colors cursor-pointer"
+              className="fx-btn-primary fx-shimmer-sweep inline-flex items-center gap-2 px-4 py-2.5 bg-[#022C22] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#064E3B] disabled:opacity-60 cursor-pointer"
             >
               <FileDown className="w-3.5 h-3.5 text-[#D4AF37]" />
               {pdfBusy ? 'Generating...' : 'Download PDF Invoice'}
@@ -207,7 +207,7 @@ export const OrderConfirmation: React.FC = () => {
             <button
               type="button"
               onClick={handleExportExcel}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.12em] uppercase hover:border-[#064E3B] transition-colors cursor-pointer"
+              className="fx-btn-secondary fx-shimmer-sweep inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.12em] uppercase hover:border-[#064E3B] cursor-pointer"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-[#064E3B]" />
               Export Excel
@@ -215,7 +215,7 @@ export const OrderConfirmation: React.FC = () => {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.12em] uppercase hover:border-[#064E3B] transition-colors cursor-pointer"
+              className="fx-btn-secondary fx-shimmer-sweep inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E6E3DA] text-[#0B0B0B] text-xs font-medium tracking-[0.12em] uppercase hover:border-[#064E3B] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               Print
@@ -229,7 +229,7 @@ export const OrderConfirmation: React.FC = () => {
                   updateOrder(order.id, { orderStatus: 'whatsapp_opened' });
                 }
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#064E3B] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#022C22] transition-colors"
+              className="fx-btn-primary fx-shimmer-sweep inline-flex items-center gap-2 px-4 py-2.5 bg-[#064E3B] text-white text-xs font-medium tracking-[0.12em] uppercase hover:bg-[#022C22]"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
               Confirm on WhatsApp
@@ -272,7 +272,7 @@ export const OrderConfirmation: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyOrderId}
-                  className="no-print inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-[#F8F7F2] hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
+                  className="fx-btn-tactile no-print inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-[#F8F7F2] hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
                   aria-label="Copy Order ID"
                 >
                   {copiedId ? (

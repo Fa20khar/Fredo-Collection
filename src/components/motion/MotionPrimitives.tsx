@@ -153,6 +153,7 @@ interface AnimatedTabPillProps<T extends string> {
   layoutId: string;
   ariaLabel: string;
   variant?: 'pill' | 'underline' | 'segmented';
+  tone?: 'light' | 'dark';
   className?: string;
   buttonClassName?: string;
 }
@@ -164,6 +165,7 @@ export function AnimatedTabPill<T extends string>({
   layoutId,
   ariaLabel,
   variant = 'pill',
+  tone = 'light',
   className = '',
   buttonClassName = '',
 }: AnimatedTabPillProps<T>) {
@@ -260,7 +262,7 @@ export function AnimatedTabPill<T extends string>({
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`relative py-2 px-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer z-0 ${
+              className={`fx-btn-tactile relative py-2 px-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer z-0 ${
                 active ? 'text-white' : 'text-[#0B0B0B] hover:text-[#064E3B]'
               } ${buttonClassName}`}
             >
@@ -268,7 +270,7 @@ export function AnimatedTabPill<T extends string>({
                 <motion.span
                   layoutId={layoutId}
                   transition={springTransition}
-                  className="absolute inset-0 bg-[#064E3B] -z-10"
+                  className="absolute inset-0 bg-[#064E3B] shadow-[inset_0_1.1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(0,0,0,0.26),0_3px_10px_-3px_rgba(2,44,34,0.34)] -z-10"
                 />
               )}
               <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
@@ -304,17 +306,25 @@ export function AnimatedTabPill<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase whitespace-nowrap border transition-colors cursor-pointer z-0 ${
-              active
-                ? 'text-white border-[#064E3B]'
-                : 'text-[#0B0B0B] border-[#E6E3DA] hover:border-[#064E3B]/70 bg-white'
+            className={`fx-btn-tactile relative px-4 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase whitespace-nowrap border transition-colors cursor-pointer z-0 ${
+              tone === 'dark'
+                ? active
+                  ? 'text-[#022C22] border-[#D4AF37]'
+                  : 'text-white/85 border-white/25 hover:border-white/60 bg-white/5'
+                : active
+                  ? 'text-white border-[#064E3B]'
+                  : 'text-[#0B0B0B] border-[#E6E3DA] hover:border-[#064E3B]/70 bg-white shadow-[inset_0_1.1px_0_rgba(255,255,255,0.92)]'
             } ${buttonClassName}`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
                 transition={springTransition}
-                className="absolute inset-0 bg-[#064E3B] -z-10"
+                className={
+                  tone === 'dark'
+                    ? 'absolute inset-0 bg-[#D4AF37] shadow-[inset_0_1.1px_0_rgba(255,252,235,0.72),inset_0_-1px_0_rgba(112,82,12,0.34),0_4px_12px_-3px_rgba(0,0,0,0.28)] -z-10'
+                    : 'absolute inset-0 bg-[#064E3B] shadow-[inset_0_1.1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(0,0,0,0.26),0_4px_12px_-4px_rgba(2,44,34,0.36)] -z-10'
+                }
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -732,7 +742,7 @@ export const AnimatedButton: React.FC<AnimatedButtonProps> = ({
     <button
       disabled={disabled || isBusy}
       aria-busy={isBusy}
-      className={`relative overflow-hidden transition-colors cursor-pointer disabled:cursor-not-allowed ${className}`}
+      className={`fx-btn-tactile relative overflow-hidden transition-colors cursor-pointer disabled:cursor-not-allowed ${className}`}
       {...props}
     >
       <AnimatePresence mode="wait" initial={false}>
@@ -869,7 +879,11 @@ export const HoldToConfirm: React.FC<HoldToConfirmProps> = ({
               stopHold(false);
             }
           }}
-          className={`relative overflow-hidden select-none touch-none min-h-[40px] px-4 py-2 border text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors cursor-pointer ${baseClasses}`}
+          className={`fx-btn-tactile relative overflow-hidden select-none touch-none min-h-[40px] px-4 py-2 border text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors cursor-pointer ${
+            variant === 'emerald'
+              ? 'shadow-[inset_0_1.1px_0_rgba(255,255,255,0.22),0_2px_6px_-2px_rgba(2,44,34,0.24)]'
+              : 'shadow-[inset_0_1.1px_0_rgba(255,255,255,0.92),0_1px_3px_rgba(2,44,34,0.06)]'
+          } ${baseClasses}`}
         >
           {/* Gold progress fill */}
           <span
@@ -994,7 +1008,7 @@ export const LiquidWishlistButton: React.FC<LiquidWishlistButtonProps> = ({
             : { scale: 1 }
       }
       transition={{ duration: reducedMotion ? 0.01 : 0.34, ease: LUXURY_EASE }}
-      className={`relative inline-flex items-center justify-center transition-colors cursor-pointer ${
+      className={`fx-btn-tactile relative inline-flex items-center justify-center transition-all shadow-[inset_0_1.1px_0_rgba(255,255,255,0.88),0_2px_6px_-2px_rgba(2,44,34,0.12)] cursor-pointer ${
         active ? 'text-[#064E3B]' : 'text-[#0B0B0B] hover:text-[#064E3B]'
       } ${className}`}
     >

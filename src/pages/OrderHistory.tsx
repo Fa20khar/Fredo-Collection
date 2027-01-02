@@ -218,7 +218,7 @@ export const OrderHistory: React.FC = () => {
               type="button"
               onClick={handleExportCsv}
               disabled={filteredOrders.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#064E3B] hover:bg-[#022C22] disabled:opacity-45 text-white text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
+              className="fx-btn-primary fx-shimmer-sweep inline-flex items-center gap-2 px-4 py-2.5 bg-[#064E3B] hover:bg-[#022C22] disabled:opacity-45 text-white text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>Export CSV ({filteredOrders.length})</span>
@@ -227,7 +227,7 @@ export const OrderHistory: React.FC = () => {
               type="button"
               onClick={handleExportExcel}
               disabled={filteredOrders.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#064E3B] text-[#064E3B] hover:bg-[#F8F7F2] disabled:opacity-45 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
+              className="fx-btn-secondary fx-shimmer-sweep inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#064E3B] text-[#064E3B] hover:bg-[#F8F7F2] disabled:opacity-45 text-xs font-semibold uppercase tracking-[0.12em] cursor-pointer"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Export Excel</span>
@@ -259,7 +259,7 @@ export const OrderHistory: React.FC = () => {
             </p>
             <Link
               to="/shop"
-              className="inline-block mt-6 px-6 py-3 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#022C22]"
+              className="fx-btn-primary fx-shimmer-sweep inline-block mt-6 px-6 py-3 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#022C22]"
             >
               Browse Collection
             </Link>
@@ -289,7 +289,7 @@ export const OrderHistory: React.FC = () => {
                           type="button"
                           onClick={() => handleCopyId(order.orderNumber)}
                           aria-label={`Copy Order ID ${order.orderNumber}`}
-                          className="p-1 text-[#6B7280] hover:text-[#064E3B] cursor-pointer"
+                          className="fx-btn-tactile p-1 text-[#6B7280] hover:text-[#064E3B] cursor-pointer"
                         >
                           <Copy className="w-3 h-3" />
                         </button>
@@ -327,7 +327,7 @@ export const OrderHistory: React.FC = () => {
                           onClick={() => setViewingOrderId(order.id)}
                           title="View Details"
                           aria-label={`View ${order.orderNumber}`}
-                          className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
+                          className="fx-btn-tactile p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
@@ -337,7 +337,7 @@ export const OrderHistory: React.FC = () => {
                           disabled={pdfBusyId === order.id}
                           title="Download PDF"
                           aria-label={`Download PDF ${order.orderNumber}`}
-                          className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] disabled:opacity-50 text-[#0B0B0B] cursor-pointer"
+                          className="fx-btn-tactile p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] disabled:opacity-50 text-[#0B0B0B] cursor-pointer"
                         >
                           <FileDown className="w-3.5 h-3.5" />
                         </button>
@@ -346,7 +346,7 @@ export const OrderHistory: React.FC = () => {
                           onClick={() => handleOpenWhatsApp(order)}
                           title="Open WhatsApp"
                           aria-label={`Open WhatsApp ${order.orderNumber}`}
-                          className="p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
+                          className="fx-btn-tactile p-2 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[#064E3B] cursor-pointer"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                         </button>

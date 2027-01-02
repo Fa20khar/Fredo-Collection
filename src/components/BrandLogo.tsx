@@ -52,7 +52,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <img
           src={FAVRIXA_LOGO_SRC}
           onError={(e) => {
-            (e.target as HTMLImageElement).src = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
+            const img = e.currentTarget;
+            if (img.dataset.fallbackApplied) return;
+            img.dataset.fallbackApplied = '1';
+            img.src = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
           }}
           alt="FAVRIXA — Wear Your Elegance."
           className={`${imgHeightClass} object-contain ${

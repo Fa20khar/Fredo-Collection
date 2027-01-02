@@ -192,6 +192,15 @@ export const Admin: React.FC = () => {
     setSettingsDraft(config);
   }, [config]);
 
+  useEffect(() => {
+    if (!showProductForm) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowProductForm(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showProductForm]);
+
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     if (!q) return products;
@@ -212,8 +221,9 @@ export const Admin: React.FC = () => {
       const matchesStatus =
         orderStatusFilter === 'all' || o.orderStatus === orderStatusFilter;
       const orderTime = new Date(o.createdAt).getTime();
-      const matchesFrom = startMs === null || orderTime >= startMs;
-      const matchesTo = endMs === null || orderTime <= endMs;
+      const validTime = !Number.isNaN(orderTime);
+      const matchesFrom = startMs === null || (validTime && orderTime >= startMs);
+      const matchesTo = endMs === null || (validTime && orderTime <= endMs);
       const matchesQuery =
         !q ||
         o.orderNumber.toLowerCase().includes(q) ||
@@ -464,18 +474,22 @@ export const Admin: React.FC = () => {
     const totalOrders = orders.length;
     const avgOrder = activeOrders.length > 0 ? Math.round(totalSales / activeOrders.length) : 0;
 
-    const productMap = new Map<string, { name: string; qty: number; revenue: number }>();
+    const productMap = new Map<string, { productId: string; name: string; qty: number; revenue: number }>();
     const monthlyMap = new Map<string, number>();
 
     for (const o of activeOrders) {
-      const monthKey = new Date(o.createdAt).toLocaleDateString('en-PK', {
-        month: 'short',
-        year: 'numeric',
-      });
+      const parsedDate = new Date(o.createdAt);
+      const monthKey = Number.isNaN(parsedDate.getTime())
+        ? 'Unknown Date'
+        : parsedDate.toLocaleDateString('en-PK', {
+            month: 'short',
+            year: 'numeric',
+          });
       monthlyMap.set(monthKey, (monthlyMap.get(monthKey) || 0) + o.total);
 
       for (const item of o.items) {
         const cur = productMap.get(item.productId) || {
+          productId: item.productId,
           name: item.name,
           qty: 0,
           revenue: 0,
@@ -928,11 +942,13 @@ export const Admin: React.FC = () => {
                           {order.customer.phone}
                         </td>
                         <td className="py-3.5 px-4 text-[#777777] whitespace-nowrap tabular-nums">
-                          {new Date(order.createdAt).toLocaleDateString('en-PK', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
+                          {Number.isNaN(new Date(order.createdAt).getTime())
+                            ? '—'
+                            : new Date(order.createdAt).toLocaleDateString('en-PK', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
                         </td>
                         <td className="py-3.5 px-4 text-right font-semibold text-[#064E3B] tabular-nums whitespace-nowrap">
                           {formatPKR(order.total)}
@@ -1277,7 +1293,7 @@ export const Admin: React.FC = () => {
                     onChange={(e) =>
                       setSettingsDraft({
                         ...settingsDraft,
-                        estimatedDeliveryFee: Number(e.target.value) || 0,
+                        estimatedDeliveryFee: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
                     className="w-full px-3.5 py-2.5 border border-[#E6E3DA] text-sm tabular-nums focus:outline-none focus:border-[#064E3B]"
@@ -1294,7 +1310,7 @@ export const Admin: React.FC = () => {
                     onChange={(e) =>
                       setSettingsDraft({
                         ...settingsDraft,
-                        freeDeliveryThreshold: Number(e.target.value) || 0,
+                        freeDeliveryThreshold: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
                     className="w-full px-3.5 py-2.5 border border-[#E6E3DA] text-sm tabular-nums focus:outline-none focus:border-[#064E3B]"
@@ -1674,7 +1690,7 @@ export const Admin: React.FC = () => {
                   <div className="divide-y divide-[#E6E3DA]">
                     {reportStats.topProducts.map((item) => (
                       <div
-                        key={item.name}
+                        key={item.productId}
                         className="py-3 flex items-center justify-between gap-4 text-sm"
                       >
                         <div className="min-w-0">
@@ -1700,8 +1716,17 @@ export const Admin: React.FC = () => {
 
       {/* Product Add/Edit Modal */}
       {showProductForm && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E6E3DA] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={productForm.id ? 'Edit Product' : 'Add Product'}
+          onClick={() => setShowProductForm(false)}
+        >
+          <div
+            className="bg-white border border-[#E6E3DA] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-4 border-b border-[#E6E3DA] mb-6">
               <h2 className="font-serif text-2xl text-[#0B0B0B]">
                 {productForm.id ? 'Edit Product' : 'Add Product'}
@@ -1709,6 +1734,7 @@ export const Admin: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowProductForm(false)}
+                aria-label="Close product form"
                 className="p-1.5 text-[#777777] hover:text-[#0B0B0B] cursor-pointer"
               >
                 <X className="w-5 h-5" />

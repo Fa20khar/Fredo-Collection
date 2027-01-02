@@ -76,7 +76,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
     <article
       ref={cardRef}
       {...tiltHandlers}
-      className="group relative flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
+      className="fx-card-bevel group relative flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
     >
       {/* Product Image with shimmer handoff and alternate photo reveal */}
       <div
@@ -133,7 +133,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             onClick={handleToggleAltMobile}
             aria-label={showAltMobile ? 'Show primary photo' : 'Show alternate photo'}
             aria-pressed={showAltMobile}
-            className="sm:hidden absolute bottom-2.5 end-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 bg-white/90 text-[#0B0B0B] text-[10px] font-semibold tabular-nums border border-[#E6E3DA] cursor-pointer"
+            className="fx-btn-tactile sm:hidden absolute bottom-2.5 end-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 bg-white/90 text-[#0B0B0B] text-[10px] font-semibold tabular-nums border border-[#E6E3DA] cursor-pointer"
           >
             <Images className="w-3 h-3 text-[#064E3B]" />
             <span>{showAltMobile ? '2/2' : '1/2'}</span>
@@ -157,7 +157,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             <button
               type="button"
               onClick={handleQuickViewClick}
-              className="py-2.5 px-3 bg-white/95 hover:bg-white text-[#0B0B0B] text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="fx-btn-secondary fx-shimmer-sweep py-2.5 px-3 bg-white/95 hover:bg-white text-[#0B0B0B] text-[10px] font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-1.5 cursor-pointer"
               aria-label={`Quick view ${product.name}`}
             >
               <Eye className="w-3.5 h-3.5 text-[#064E3B]" />
@@ -171,7 +171,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             errorLabel="Limit"
             onClick={handleAddToBag}
             icon={<ShoppingBag className="w-3.5 h-3.5" />}
-            className="flex-1 py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase"
+            className="fx-btn-primary fx-shimmer-sweep flex-1 py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase"
           >
             Add to Bag
           </AnimatedButton>
@@ -223,7 +223,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
             errorLabel="Limit"
             onClick={handleAddToBag}
             icon={<ShoppingBag className="w-3.5 h-3.5" />}
-            className="sm:hidden w-full py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase"
+            className="fx-btn-primary fx-shimmer-sweep sm:hidden w-full py-2.5 px-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.14em] uppercase"
           >
             Add to Bag
           </AnimatedButton>

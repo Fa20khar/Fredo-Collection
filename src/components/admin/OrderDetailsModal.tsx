@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   FileDown,
@@ -89,6 +89,15 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
   const [pdfBusy, setPdfBusy] = useState(false);
+
+  useEffect(() => {
+    if (!order) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [order, onClose]);
 
   const handleDownloadPdf = async () => {
     if (!order || pdfBusy) return;
@@ -204,13 +213,15 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-white/75 mt-1">
-                  {new Date(order.createdAt).toLocaleString('en-PK', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  {Number.isNaN(new Date(order.createdAt).getTime())
+                    ? '—'
+                    : new Date(order.createdAt).toLocaleString('en-PK', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                 </p>
               </div>
 
@@ -465,7 +476,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                           {STATUS_DISPLAY_LABELS[evt.status] || evt.status}
                         </p>
                         <p className="text-[11px] text-[#6B7280] tabular-nums">
-                          {new Date(evt.at).toLocaleString('en-PK')}
+                          {Number.isNaN(new Date(evt.at).getTime())
+                            ? '—'
+                            : new Date(evt.at).toLocaleString('en-PK')}
                         </p>
                         {evt.note && <p className="text-[11px] text-[#6B7280]">{evt.note}</p>}
                       </li>

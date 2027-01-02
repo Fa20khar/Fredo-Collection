@@ -72,6 +72,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     onIndexChange?.(bounded);
   };
 
+  const setSelectedIndexRef = useRef(setSelectedIndex);
+  setSelectedIndexRef.current = setSelectedIndex;
+
   const currentImage = imageList[selectedIndex] || imageList[0];
 
   useEffect(() => {
@@ -98,11 +101,11 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       if (e.key === 'Escape') {
         setIsFullscreenOpen(false);
       } else if (e.key === 'ArrowRight') {
-        setSelectedIndex((prev) => prev + 1);
+        setSelectedIndexRef.current((prev) => prev + 1, 1);
         setFullscreenZoom(1);
         setFullscreenPan({ x: 0, y: 0 });
       } else if (e.key === 'ArrowLeft') {
-        setSelectedIndex((prev) => prev - 1);
+        setSelectedIndexRef.current((prev) => prev - 1, -1);
         setFullscreenZoom(1);
         setFullscreenPan({ x: 0, y: 0 });
       }
@@ -115,7 +118,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isFullscreenOpen, imageList.length]);
+  }, [isFullscreenOpen]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current) return;
@@ -265,7 +268,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               <img
                 src={img}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = fallbackUrl;
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = '1';
+                  img.src = fallbackUrl;
                 }}
                 alt={`${productName} thumbnail ${idx + 1}`}
                 referrerPolicy="no-referrer"
@@ -307,7 +313,11 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               transition={{ duration: reducedMotion ? 0.05 : 0.28, ease: [0.16, 1, 0.3, 1] }}
               onLoad={() => setMainImageLoaded(true)}
               onError={(e) => {
-                (e.target as HTMLImageElement).src = fallbackUrl;
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = fallbackUrl;
+                }
                 setMainImageLoaded(true);
               }}
               alt={`${productName} view ${selectedIndex + 1}`}
@@ -482,7 +492,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             <img
               src={currentImage}
               onError={(e) => {
-                (e.target as HTMLImageElement).src = fallbackUrl;
+                const img = e.currentTarget;
+                if (img.dataset.fallbackApplied) return;
+                img.dataset.fallbackApplied = '1';
+                img.src = fallbackUrl;
               }}
               alt={productName}
               referrerPolicy="no-referrer"
@@ -540,7 +553,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                   <img
                     src={img}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = fallbackUrl;
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = '1';
+                      img.src = fallbackUrl;
                     }}
                     alt={`View ${idx + 1}`}
                     referrerPolicy="no-referrer"

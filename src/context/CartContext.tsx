@@ -84,6 +84,31 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [cart]);
 
+  // Cross-tab cart synchronization
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== CART_STORAGE_KEY || e.newValue === null) {
+        if (e.key === CART_STORAGE_KEY && e.newValue === null) setCart([]);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (Array.isArray(parsed)) {
+          setCart(
+            parsed.filter(isValidCartItem).map((item) => ({
+              ...item,
+              quantity: Math.max(1, Math.floor(item.quantity)),
+            }))
+          );
+        }
+      } catch {
+        // ignore malformed cross-tab payload
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   const getMaxStockForItem = (productId: string): number | undefined => {
     const product = products.find((p) => p.id === productId);
     if (!product) return undefined;
@@ -226,7 +251,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : null;
 
   const totalPrice: number | null = deliveryFee === null ? null : subtotal + deliveryFee;
-  const freeShippingRemaining = Math.max(0, config.freeDeliveryThreshold - subtotal);
+  const freeShippingRemaining =
+    config.freeDeliveryThreshold > 0
+      ? Math.max(0, config.freeDeliveryThreshold - subtotal)
+      : 0;
 
   return (
     <CartContext.Provider

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { imageAssets } from '../data/imageAssets';
+import { MagneticElement } from './motion/MagneticButton';
 
 export const Hero: React.FC = () => {
   const { config } = useStore();
@@ -14,7 +15,10 @@ export const Hero: React.FC = () => {
         <img
           src={imageAssets.hero.src}
           onError={(e) => {
-            (e.target as HTMLImageElement).src = imageAssets.hero.fallback;
+            const img = e.currentTarget;
+            if (img.dataset.fallbackApplied) return;
+            img.dataset.fallbackApplied = '1';
+            img.src = imageAssets.hero.fallback;
           }}
           alt={`${config.brandName} men's and women's clothing collection`}
           referrerPolicy="no-referrer"
@@ -39,21 +43,25 @@ export const Hero: React.FC = () => {
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-4">
-            <Link
-              to="/shop?gender=ladies"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#D4AF37] text-[#022C22] font-semibold text-xs tracking-[0.16em] uppercase hover:bg-[#C5A45A] transition-colors whitespace-nowrap"
-            >
-              <span>Shop Women</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <MagneticElement maxOffset={7} strength={0.28}>
+              <Link
+                to="/shop?gender=ladies"
+                className="fx-btn-gold fx-shimmer-sweep fx-arrow-slide inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-[#D4AF37] text-[#022C22] font-semibold text-xs tracking-[0.16em] uppercase hover:bg-[#C5A45A] whitespace-nowrap"
+              >
+                <span>Shop Women</span>
+                <ArrowRight className="w-4 h-4 fx-arrow-icon" />
+              </Link>
+            </MagneticElement>
 
-            <Link
-              to="/shop?gender=gents"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-[0.16em] uppercase border border-white/30 transition-colors whitespace-nowrap"
-            >
-              <span>Shop Men</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <MagneticElement maxOffset={6} strength={0.24}>
+              <Link
+                to="/shop?gender=gents"
+                className="fx-btn-hero-secondary fx-shimmer-sweep fx-arrow-slide inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-[0.16em] uppercase border border-white/35 whitespace-nowrap"
+              >
+                <span>Shop Men</span>
+                <ArrowRight className="w-4 h-4 fx-arrow-icon" />
+              </Link>
+            </MagneticElement>
           </div>
 
           {/* Unboxed factual highlights */}

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Phone, Mail, MessageCircle, Send, Clock, CheckCircle2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
-import { isValidPakistanPhone } from '../utils/pakistan';
+import { useToast } from '../context/ToastContext';
+import { generateSupportWhatsAppUrl, openWhatsAppSafely, sanitizeWaNumber } from '../utils/whatsapp';
+import { isValidPakistanPhone, isValidEmail } from '../utils/pakistan';
 import { FAQSection } from '../components/FAQSection';
 
 export const Contact: React.FC = () => {
   const { config } = useStore();
+  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -26,6 +28,9 @@ export const Contact: React.FC = () => {
     if (phone.trim() && !isValidPakistanPhone(phone)) {
       errs.phone = 'Use Pakistani format: 03XXXXXXXXX or +923XXXXXXXXX.';
     }
+    if (email.trim() && !isValidEmail(email)) {
+      errs.email = 'Please enter a valid email address.';
+    }
     if (!phone.trim() && !email.trim()) {
       errs.phone = 'Please provide a mobile number or email address.';
     }
@@ -39,11 +44,15 @@ export const Contact: React.FC = () => {
     if (!validate()) return;
 
     if (preferredChannel === 'whatsapp') {
-      const formatted = `Salam ${config.brandName}!\nName: ${name}\nSubject: ${subject || 'General Inquiry'}\nPhone: ${phone}\nEmail: ${email}\n\nMessage:\n${message}`;
-      const url = `https://wa.me/${config.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(formatted)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const formatted = `Salam ${config.brandName}!\nName: ${name.trim()}\nSubject: ${subject.trim() || 'General Inquiry'}\nPhone: ${phone.trim()}\nEmail: ${email.trim()}\n\nMessage:\n${message.trim()}`;
+      const url = `https://wa.me/${sanitizeWaNumber(config.whatsappNumber)}?text=${encodeURIComponent(formatted)}`;
+      const { opened } = openWhatsAppSafely(url);
+      if (!opened) {
+        showToast('Popup blocked — please allow popups or message us directly via the WhatsApp link.', 'error');
+        return;
+      }
     } else {
-      const mailtoUrl = `mailto:${config.email}?subject=${encodeURIComponent(subject || 'Inquiry from ' + name)}&body=${encodeURIComponent(`Name: ${name}\nPhone: ${phone}\n\nMessage:\n${message}`)}`;
+      const mailtoUrl = `mailto:${config.email}?subject=${encodeURIComponent(subject.trim() || 'Inquiry from ' + name.trim())}&body=${encodeURIComponent(`Name: ${name.trim()}\nPhone: ${phone.trim()}\n\nMessage:\n${message.trim()}`)}`;
       window.location.href = mailtoUrl;
     }
 
@@ -226,9 +235,13 @@ export const Contact: React.FC = () => {
                   <input
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errors.email) setErrors({ ...errors, email: '' });
+                    }}
                     className="w-full text-sm p-3 bg-white border border-[#E6E3DA] focus:outline-none focus:border-[#064E3B]"
                   />
+                  {errors.email && <p className="text-[11px] text-[#9B1C1C] mt-1">{errors.email}</p>}
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#777777] mb-1">

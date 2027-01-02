@@ -105,7 +105,7 @@ export const ProductDetails: React.FC = () => {
         </p>
         <Link
           to="/shop"
-          className="mt-6 px-6 py-3 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#022C22]"
+          className="fx-btn-primary fx-shimmer-sweep mt-6 px-6 py-3 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#022C22]"
         >
           Return to Shop
         </Link>
@@ -292,7 +292,7 @@ export const ProductDetails: React.FC = () => {
                       aria-expanded={isOpen}
                       type="button"
                       aria-label="More product actions"
-                      className="p-2 border border-[#E6E3DA] hover:border-[#064E3B] text-[#6B7280] hover:text-[#064E3B] transition-colors shrink-0 cursor-pointer"
+                      className="fx-btn-tactile p-2 border border-[#E6E3DA] hover:border-[#064E3B] text-[#6B7280] hover:text-[#064E3B] transition-colors shrink-0 cursor-pointer"
                     >
                       <MoreHorizontal className="w-4 h-4" />
                     </button>
@@ -352,7 +352,7 @@ export const ProductDetails: React.FC = () => {
                         aria-label={`Select color ${color}`}
                         aria-pressed={active}
                         title={color}
-                        className={`group flex items-center gap-2.5 min-h-[42px] px-3 py-1.5 border transition-colors cursor-pointer ${
+                        className={`fx-btn-tactile group flex items-center gap-2.5 min-h-[42px] px-3 py-1.5 border transition-colors cursor-pointer ${
                           active
                             ? 'border-[#064E3B] bg-[#F8F7F2]'
                             : 'border-[#E6E3DA] bg-white hover:border-[#064E3B]/60'
@@ -413,7 +413,7 @@ export const ProductDetails: React.FC = () => {
                           setValidationError('');
                         }}
                         aria-pressed={active}
-                        className={`min-h-[44px] min-w-[48px] px-4 py-2.5 text-xs font-medium border transition-colors cursor-pointer ${
+                        className={`fx-btn-tactile min-h-[44px] min-w-[48px] px-4 py-2.5 text-xs font-medium border transition-colors cursor-pointer ${
                           active
                             ? 'border-[#064E3B] bg-[#064E3B] text-white'
                             : 'border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B]'
@@ -442,7 +442,7 @@ export const ProductDetails: React.FC = () => {
                     type="button"
                     disabled={quantity <= 1 || isOutOfStock}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-11 h-12 text-base text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="fx-btn-tactile w-11 h-12 text-base text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     aria-label="Decrease quantity"
                   >
                     −
@@ -456,7 +456,7 @@ export const ProductDetails: React.FC = () => {
                     onClick={() =>
                       setQuantity((q) => (typeof maxQty === 'number' ? Math.min(maxQty, q + 1) : q + 1))
                     }
-                    className="w-11 h-12 text-base text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="fx-btn-tactile w-11 h-12 text-base text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     aria-label="Increase quantity"
                   >
                     +
@@ -470,7 +470,7 @@ export const ProductDetails: React.FC = () => {
                   onClick={handleAddToCart}
                   disabled={isOutOfStock}
                   icon={<ShoppingBag className="w-4 h-4" />}
-                  className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase"
+                  className="fx-btn-primary fx-shimmer-sweep flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase"
                 >
                   {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
                 </AnimatedButton>
@@ -489,7 +489,7 @@ export const ProductDetails: React.FC = () => {
               <button
                 type="button"
                 onClick={handleWhatsAppInquiry}
-                className="w-full min-h-[46px] px-4 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="fx-btn-secondary fx-shimmer-sweep w-full min-h-[46px] px-4 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Inquire on WhatsApp</span>
@@ -658,7 +658,7 @@ export const ProductDetails: React.FC = () => {
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="px-5 min-h-[44px] bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center gap-2 shrink-0 cursor-pointer"
+          className="fx-btn-primary fx-shimmer-sweep px-5 min-h-[44px] bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center gap-2 shrink-0 cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
           <span>{isOutOfStock ? 'Sold Out' : 'Add to Bag'}</span>

@@ -23,7 +23,7 @@ const CollectionTiltCard: React.FC<{ col: (typeof collections)[number] }> = ({ c
     <div
       ref={ref}
       {...tiltHandlers}
-      className="group relative flex flex-col border border-[#E6E3DA] overflow-hidden bg-[#F8F7F2] hover:border-[#064E3B]/45 transition-colors will-change-transform"
+      className="fx-card-bevel group relative flex flex-col border border-[#E6E3DA] overflow-hidden bg-[#F8F7F2] hover:border-[#064E3B]/45 transition-colors will-change-transform"
     >
       <div className="relative aspect-16/10 w-full overflow-hidden">
         <ShimmerImage
@@ -48,10 +48,10 @@ const CollectionTiltCard: React.FC<{ col: (typeof collections)[number] }> = ({ c
 
         <Link
           to={linkHref}
-          className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#064E3B] hover:text-[#C5A45A] transition-colors pt-3 border-t border-[#E6E3DA]"
+          className="fx-arrow-slide inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#064E3B] hover:text-[#C5A45A] transition-colors pt-3 border-t border-[#E6E3DA]"
         >
           <span>Explore Collection</span>
-          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+          <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
         </Link>
       </div>
     </div>

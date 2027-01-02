@@ -74,6 +74,7 @@ export interface Order {
   courierPartner?: string;
   trackingNumber?: string;
   notes?: string;
+  stockDeducted?: boolean;
 }
 
 export interface CustomerRecord {
@@ -128,6 +129,59 @@ const PRODUCTS_KEY = 'velmora_products_v1';
 const ORDERS_KEY = 'velmora_orders_v1';
 const CONFIG_KEY = 'velmora_config_v1';
 
+const FULFILLING_STATUSES: ReadonlySet<OrderStatus> = new Set([
+  'confirmed',
+  'processing',
+  'packed',
+  'shipped',
+  'delivered',
+]);
+
+function isSafeExternalOrRelativeUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function isValidProduct(value: unknown): value is Product {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const p = value as Partial<Product>;
+  return (
+    typeof p.id === 'string' &&
+    p.id.trim().length > 0 &&
+    typeof p.name === 'string' &&
+    p.name.trim().length > 0 &&
+    typeof p.price === 'number' &&
+    Number.isFinite(p.price) &&
+    p.price >= 0 &&
+    Array.isArray(p.images)
+  );
+}
+
+function isValidOrder(value: unknown): value is Order {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const o = value as Partial<Order>;
+  if (
+    typeof o.id !== 'string' ||
+    typeof o.orderNumber !== 'string' ||
+    typeof o.createdAt !== 'string' ||
+    !o.customer ||
+    typeof o.customer !== 'object' ||
+    typeof o.customer.fullName !== 'string' ||
+    typeof o.customer.phone !== 'string' ||
+    !Array.isArray(o.items)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 // Enrich existing real products with non-destructive SKU, default stock & bestSeller flags
 function normalizeProduct(p: Product, idx: number): Product {
   return {
@@ -148,14 +202,135 @@ function slugify(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+function hydrateConfig(raw: unknown): StoreConfig {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return defaultStoreConfig;
+  }
+  const parsed = raw as Partial<StoreConfig> & {
+    announcement?: { en?: string; ur?: string };
+    bankDetails?: Partial<StoreConfig['bankDetails']>;
+    socialLinks?: Partial<StoreConfig['socialLinks']>;
+  };
+  const rawBrand = typeof parsed.brandName === 'string' ? parsed.brandName.trim() : '';
+  const migratedBrandName =
+    !rawBrand || rawBrand.toUpperCase() === 'VELMORA'
+      ? defaultStoreConfig.brandName
+      : parsed.brandName!;
+  const rawLogo = typeof parsed.logoPath === 'string' ? parsed.logoPath : '';
+  const migratedLogoPath =
+    !rawLogo ||
+    rawLogo.includes('Velmora_Emerald_Gold_Emblem') ||
+    !isSafeExternalOrRelativeUrl(rawLogo)
+      ? defaultStoreConfig.logoPath
+      : parsed.logoPath!;
+  const migratedAnnouncementEn =
+    typeof parsed.announcement?.en === 'string' &&
+    parsed.announcement.en.includes('VELMORA')
+      ? parsed.announcement.en.replaceAll('VELMORA', 'FAVRIXA')
+      : parsed.announcement?.en;
+  const migratedTicker = normalizeTickerConfig(parsed.ticker);
+  const migratedTickerItems = migratedTicker.items.map((item) =>
+    item.id === 'ticker-welcome' && item.text.includes('VELMORA')
+      ? {
+          ...item,
+          text: item.text.replaceAll('VELMORA', 'FAVRIXA'),
+          textUr: item.textUr?.replaceAll('ویلمورا', 'فوورکسا'),
+        }
+      : item
+  );
+  const hydratedBankDetails = {
+    ...defaultStoreConfig.bankDetails,
+    ...(parsed.bankDetails || {}),
+  };
+  const bankReady = isBankTransferConfigured(hydratedBankDetails);
+  const rawPaymentMethods: StoreConfig['paymentMethods'] = Array.isArray(
+    parsed.paymentMethods
+  )
+    ? parsed.paymentMethods
+    : defaultStoreConfig.paymentMethods;
+  const hydratedPaymentMethods = rawPaymentMethods.map((pm) =>
+    pm.id === 'bank_transfer'
+      ? {
+          ...pm,
+          configured: bankReady,
+          enabled: bankReady ? pm.enabled : false,
+        }
+      : pm
+  );
+  const rawSocials: Partial<StoreConfig['socialLinks']> = parsed.socialLinks || {};
+  const safeSocials: StoreConfig['socialLinks'] = {
+    instagram:
+      typeof rawSocials.instagram === 'string' && isSafeExternalOrRelativeUrl(rawSocials.instagram)
+        ? rawSocials.instagram
+        : defaultStoreConfig.socialLinks.instagram,
+    facebook:
+      typeof rawSocials.facebook === 'string' && isSafeExternalOrRelativeUrl(rawSocials.facebook)
+        ? rawSocials.facebook
+        : defaultStoreConfig.socialLinks.facebook,
+    tiktok:
+      typeof rawSocials.tiktok === 'string' && isSafeExternalOrRelativeUrl(rawSocials.tiktok)
+        ? rawSocials.tiktok
+        : defaultStoreConfig.socialLinks.tiktok,
+  };
+  return {
+    ...defaultStoreConfig,
+    ...parsed,
+    brandName: migratedBrandName,
+    logoPath: migratedLogoPath,
+    announcement: {
+      ...defaultStoreConfig.announcement,
+      ...(parsed.announcement || {}),
+      ...(migratedAnnouncementEn ? { en: migratedAnnouncementEn } : {}),
+    },
+    ticker: {
+      ...migratedTicker,
+      items: migratedTickerItems,
+    },
+    bankDetails: hydratedBankDetails,
+    socialLinks: safeSocials,
+    paymentMethods: hydratedPaymentMethods,
+    cityShippingRates: Array.isArray(parsed.cityShippingRates)
+      ? parsed.cityShippingRates
+      : defaultStoreConfig.cityShippingRates,
+  };
+}
+
+function parseOrdersSafely(saved: string | null, backupOnCorrupt: boolean): Order[] {
+  if (!saved) return [];
+  try {
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed)) {
+      return parsed.filter(isValidOrder).map((o) => ({
+        ...o,
+        subtotal: Number.isFinite(o.subtotal) ? o.subtotal : 0,
+        discount: Number.isFinite(o.discount) ? o.discount : 0,
+        deliveryFee: Number.isFinite(o.deliveryFee) ? o.deliveryFee : 0,
+        total: Number.isFinite(o.total) ? o.total : 0,
+      }));
+    }
+  } catch {
+    if (backupOnCorrupt) {
+      try {
+        localStorage.setItem(`${ORDERS_KEY}_backup_corrupt_${Date.now()}`, saved);
+      } catch {
+        // ignore backup quota errors
+      }
+    }
+  }
+  return [];
+}
+
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem(PRODUCTS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((p: Product, i: number) => normalizeProduct(p, i));
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(isValidProduct);
+          if (valid.length > 0) {
+            return valid.map((p: Product, i: number) => normalizeProduct(p, i));
+          }
         }
       }
     } catch {
@@ -166,87 +341,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
-      const saved = localStorage.getItem(ORDERS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
+      return parseOrdersSafely(localStorage.getItem(ORDERS_KEY), true);
     } catch {
-      // ignore
+      return [];
     }
-    return [];
   });
 
   const [config, setConfig] = useState<StoreConfig>(() => {
     try {
       const saved = localStorage.getItem(CONFIG_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        const rawBrand = typeof parsed.brandName === 'string' ? parsed.brandName.trim() : '';
-        const migratedBrandName =
-          !rawBrand || rawBrand.toUpperCase() === 'VELMORA'
-            ? defaultStoreConfig.brandName
-            : parsed.brandName;
-        const rawLogo = typeof parsed.logoPath === 'string' ? parsed.logoPath : '';
-        const migratedLogoPath =
-          !rawLogo || rawLogo.includes('Velmora_Emerald_Gold_Emblem')
-            ? defaultStoreConfig.logoPath
-            : parsed.logoPath;
-        const migratedAnnouncementEn =
-          typeof parsed.announcement?.en === 'string' &&
-          parsed.announcement.en.includes('VELMORA')
-            ? parsed.announcement.en.replaceAll('VELMORA', 'FAVRIXA')
-            : parsed.announcement?.en;
-        const migratedTicker = normalizeTickerConfig(parsed.ticker);
-        const migratedTickerItems = migratedTicker.items.map((item) =>
-          item.id === 'ticker-welcome' && item.text.includes('VELMORA')
-            ? {
-                ...item,
-                text: item.text.replaceAll('VELMORA', 'FAVRIXA'),
-                textUr: item.textUr?.replaceAll('ویلمورا', 'فوورکسا'),
-              }
-            : item
-        );
-        const hydratedBankDetails = {
-          ...defaultStoreConfig.bankDetails,
-          ...(parsed.bankDetails || {}),
-        };
-        const bankReady = isBankTransferConfigured(hydratedBankDetails);
-        const rawPaymentMethods: StoreConfig['paymentMethods'] = Array.isArray(
-          parsed.paymentMethods
-        )
-          ? parsed.paymentMethods
-          : defaultStoreConfig.paymentMethods;
-        const hydratedPaymentMethods = rawPaymentMethods.map((pm) =>
-          pm.id === 'bank_transfer'
-            ? {
-                ...pm,
-                configured: bankReady,
-                enabled: bankReady ? pm.enabled : false,
-              }
-            : pm
-        );
-        return {
-          ...defaultStoreConfig,
-          ...parsed,
-          brandName: migratedBrandName,
-          logoPath: migratedLogoPath,
-          announcement: {
-            ...defaultStoreConfig.announcement,
-            ...(parsed.announcement || {}),
-            ...(migratedAnnouncementEn ? { en: migratedAnnouncementEn } : {}),
-          },
-          ticker: {
-            ...migratedTicker,
-            items: migratedTickerItems,
-          },
-          bankDetails: hydratedBankDetails,
-          socialLinks: { ...defaultStoreConfig.socialLinks, ...(parsed.socialLinks || {}) },
-          paymentMethods: hydratedPaymentMethods,
-          cityShippingRates: Array.isArray(parsed.cityShippingRates)
-            ? parsed.cityShippingRates
-            : defaultStoreConfig.cityShippingRates,
-        };
+        return hydrateConfig(JSON.parse(saved));
       }
     } catch {
       // ignore
@@ -277,6 +382,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // ignore
     }
   }, [config]);
+
+  // Cross-tab synchronization for catalog, orders, and store config
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === ORDERS_KEY) {
+        setOrders(parseOrdersSafely(e.newValue, false));
+      } else if (e.key === PRODUCTS_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter(isValidProduct);
+            if (valid.length > 0) {
+              setProducts(valid.map((p: Product, i: number) => normalizeProduct(p, i)));
+            }
+          }
+        } catch {
+          // ignore malformed cross-tab payload
+        }
+      } else if (e.key === CONFIG_KEY && e.newValue) {
+        try {
+          setConfig(hydrateConfig(JSON.parse(e.newValue)));
+        } catch {
+          // ignore malformed cross-tab payload
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const addProduct = (input: Omit<Product, 'id' | 'slug'>): Product => {
     const id = `prod-${Date.now().toString(36)}`;
@@ -332,6 +466,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       paymentStatus: input.paymentMethod === 'bank_transfer' ? 'awaiting_verification' : 'unpaid',
       paymentReference: input.paymentReference,
       orderStatus: 'prepared',
+      stockDeducted: false,
       statusHistory: [
         {
           status: 'prepared',
@@ -343,17 +478,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       notes: input.notes,
     };
 
+    // Note: Catalog stock is intentionally NOT decremented while an order is merely 'prepared'
+    // in localStorage, preventing phantom stock loss from edits or abandoned checkouts.
+    // Stock is deducted once when the store owner confirms/fulfills the order in Store Console.
     setOrders((prev) => [order, ...prev]);
+    return order;
+  };
 
-    // Decrement stock cleanly for ordered SKUs
+  const adjustCatalogStock = (items: OrderItem[], direction: -1 | 1) => {
     setProducts((prev) =>
       prev.map((p) => {
-        const orderedQty = input.items
+        const qty = items
           .filter((i) => i.productId === p.id)
           .reduce((sum, i) => sum + i.quantity, 0);
-        if (orderedQty <= 0) return p;
+        if (qty <= 0) return p;
         const currentStock = typeof p.stockQuantity === 'number' ? p.stockQuantity : 25;
-        const nextStock = Math.max(0, currentStock - orderedQty);
+        const nextStock = Math.max(0, currentStock + direction * qty);
         return {
           ...p,
           stockQuantity: nextStock,
@@ -361,11 +501,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       })
     );
-
-    return order;
   };
 
   const updateOrder = (id: string, updates: Partial<Order>) => {
+    const existing = orders.find((o) => o.id === id);
+    let nextStockDeducted = existing?.stockDeducted;
+
+    if (existing && updates.orderStatus && updates.orderStatus !== existing.orderStatus) {
+      const enteringFulfillment = FULFILLING_STATUSES.has(updates.orderStatus);
+      const cancelling = updates.orderStatus === 'cancelled';
+
+      if (enteringFulfillment && !existing.stockDeducted) {
+        adjustCatalogStock(existing.items, -1);
+        nextStockDeducted = true;
+      } else if (cancelling && existing.stockDeducted) {
+        adjustCatalogStock(existing.items, 1);
+        nextStockDeducted = false;
+      }
+    }
+
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id !== id) return o;
@@ -385,6 +539,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return {
           ...o,
           ...updates,
+          stockDeducted:
+            typeof updates.stockDeducted === 'boolean'
+              ? updates.stockDeducted
+              : nextStockDeducted ?? o.stockDeducted,
           statusHistory: nextHistory,
         };
       })
@@ -413,9 +571,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             }
           : pm
       );
+      const safeLogoPath =
+        typeof updates.logoPath === 'string'
+          ? isSafeExternalOrRelativeUrl(updates.logoPath)
+            ? updates.logoPath.trim() || defaultStoreConfig.logoPath
+            : prev.logoPath
+          : prev.logoPath;
+      const rawSocials = updates.socialLinks ?? prev.socialLinks;
+      const safeSocialLinks: StoreConfig['socialLinks'] = {
+        instagram: isSafeExternalOrRelativeUrl(rawSocials.instagram || '')
+          ? (rawSocials.instagram || '').trim()
+          : prev.socialLinks.instagram,
+        facebook: isSafeExternalOrRelativeUrl(rawSocials.facebook || '')
+          ? (rawSocials.facebook || '').trim()
+          : prev.socialLinks.facebook,
+        tiktok: isSafeExternalOrRelativeUrl(rawSocials.tiktok || '')
+          ? (rawSocials.tiktok || '').trim()
+          : prev.socialLinks.tiktok,
+      };
       return {
         ...prev,
         ...updates,
+        logoPath: safeLogoPath,
+        socialLinks: safeSocialLinks,
+        estimatedDeliveryFee:
+          typeof updates.estimatedDeliveryFee === 'number' && Number.isFinite(updates.estimatedDeliveryFee)
+            ? Math.max(0, updates.estimatedDeliveryFee)
+            : prev.estimatedDeliveryFee,
+        freeDeliveryThreshold:
+          typeof updates.freeDeliveryThreshold === 'number' && Number.isFinite(updates.freeDeliveryThreshold)
+            ? Math.max(0, updates.freeDeliveryThreshold)
+            : prev.freeDeliveryThreshold,
         bankDetails: nextBank,
         paymentMethods: nextPaymentMethods,
         ticker: updates.ticker ? normalizeTickerConfig(updates.ticker) : prev.ticker,

@@ -3,6 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /cart
 Disallow: /wishlist
+Disallow: /orders
 Disallow: /order-confirmation/
 
 Sitemap: https://velmora.pk/sitemap.xml

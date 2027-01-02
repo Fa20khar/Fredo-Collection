@@ -1,5 +1,5 @@
 import { storeConfig } from '../data/config';
-import { formatPKR } from './currency';
+import { formatPKR, roundPKR } from './currency';
 
 export interface WhatsAppOrderItem {
   productId?: string;
@@ -135,7 +135,7 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
   lines.push('');
 
   details.items.forEach((item, index) => {
-    const itemSubtotal = item.unitPrice * item.quantity;
+    const itemSubtotal = roundPKR(item.unitPrice * item.quantity);
     lines.push(`Product ${index + 1}:`);
     lines.push(`Product: ${item.name}`);
     if (item.productId) {
@@ -146,7 +146,7 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
       lines.push(`Color: ${item.color}`);
     }
     lines.push(`Quantity: ${item.quantity}`);
-    lines.push(`Unit Price: ${formatPKR(item.unitPrice)}`);
+    lines.push(`Unit Price: ${formatPKR(roundPKR(item.unitPrice))}`);
     lines.push(`Subtotal: ${formatPKR(itemSubtotal)}`);
     if (index < details.items.length - 1) {
       lines.push('');
@@ -158,15 +158,17 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
   lines.push('');
   lines.push('💰 PAYMENT SUMMARY');
   lines.push('');
-  lines.push(`Subtotal: ${formatPKR(details.subtotal)}`);
+  const subtotalRounded = roundPKR(details.subtotal);
+  lines.push(`Subtotal: ${formatPKR(subtotalRounded)}`);
   if (details.deliveryFee === null) {
     lines.push('Delivery Charges: To be confirmed on WhatsApp');
   } else {
+    const feeRounded = roundPKR(details.deliveryFee);
     lines.push(
-      `Delivery Charges: ${details.deliveryFee === 0 ? 'Rs. 0 (FREE)' : formatPKR(details.deliveryFee)}`
+      `Delivery Charges: ${feeRounded === 0 ? 'Rs. 0 (FREE)' : formatPKR(feeRounded)}`
     );
   }
-  const discountVal = details.discount || 0;
+  const discountVal = roundPKR(details.discount || 0);
   lines.push(
     `Discount: ${
       discountVal > 0
@@ -176,13 +178,13 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
   );
   if (details.deliveryFee === null) {
     lines.push(
-      `Grand Total: To be confirmed (Items: ${formatPKR(Math.max(0, details.subtotal - discountVal))})`
+      `Grand Total: To be confirmed (Items: ${formatPKR(Math.max(0, subtotalRounded - discountVal))})`
     );
   } else {
     const computedTotal =
       details.total !== null
-        ? details.total
-        : Math.max(0, details.subtotal - discountVal) + details.deliveryFee;
+        ? roundPKR(details.total)
+        : Math.max(0, subtotalRounded - discountVal) + roundPKR(details.deliveryFee);
     lines.push(`Grand Total: ${formatPKR(computedTotal)}`);
   }
   lines.push('');
@@ -197,8 +199,10 @@ export function buildWhatsAppOrderMessage(details: WhatsAppOrderDetails): string
   }
 
   if (details.includePdfReminder && details.orderNumber) {
+    const safeBrand = brand.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'FAVRIXA';
+    const safeOrder = details.orderNumber.replace(/[^A-Za-z0-9-]/g, '');
     lines.push('');
-    lines.push(`Invoice File: ${brand}-ORDER-${details.orderNumber}.pdf (attach manually if requested)`);
+    lines.push(`Invoice File: ${safeBrand}-ORDER-${safeOrder}.pdf (attach manually if requested)`);
   }
 
   lines.push('');
@@ -231,11 +235,13 @@ export function generateProductInquiryUrl(
   selectedSize?: string,
   selectedColor?: string,
   whatsappNumber?: string,
-  productId?: string
+  productId?: string,
+  brandName?: string
 ): string {
   const targetNumber = sanitizeWaNumber(whatsappNumber);
+  const brand = brandName || storeConfig.brandName || 'FAVRIXA';
   const lines: string[] = [
-    `Hello FAVRIXA!`,
+    `Hello ${brand}!`,
     `I would like to inquire about this item:`,
     `Product: ${productName}`,
   ];
@@ -256,10 +262,12 @@ export function generateProductInquiryUrl(
  */
 export function generateSupportWhatsAppUrl(
   customMessage?: string,
-  whatsappNumber?: string
+  whatsappNumber?: string,
+  brandName?: string
 ): string {
   const targetNumber = sanitizeWaNumber(whatsappNumber);
-  const msg = customMessage || `Hello FAVRIXA! I would like assistance with your collection.`;
+  const brand = brandName || storeConfig.brandName || 'FAVRIXA';
+  const msg = customMessage || `Hello ${brand}! I would like assistance with your collection.`;
   return `https://wa.me/${targetNumber}?text=${encodeURIComponent(msg)}`;
 }
 

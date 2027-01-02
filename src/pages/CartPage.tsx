@@ -457,10 +457,10 @@ export const CartPage: React.FC = () => {
         </p>
         <Link
           to="/shop"
-          className="mt-6 inline-flex items-center gap-2 px-7 py-3.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase transition-colors"
+          className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide mt-6 inline-flex items-center gap-2 px-7 py-3.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase"
         >
           <span>Continue Shopping</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
         </Link>
       </div>
     );
@@ -813,9 +813,9 @@ export const CartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setStep('details')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#064E3B] hover:underline cursor-pointer"
+                    className="fx-arrow-slide inline-flex items-center gap-1 text-xs font-medium text-[#064E3B] hover:underline cursor-pointer"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft className="fx-arrow-left w-3.5 h-3.5" />
                     Edit Details
                   </button>
                 </div>
@@ -889,7 +889,7 @@ export const CartPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleCopyOrderId}
-                          className="inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
+                          className="fx-btn-tactile inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
                           aria-label="Copy Order ID"
                         >
                           {orderIdCopied ? (
@@ -916,16 +916,16 @@ export const CartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setStep('details')}
-                    className="sm:w-auto min-h-[48px] px-4 border border-[#E6E3DA] hover:border-[#064E3B] text-[#0B0B0B] text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    className="fx-btn-secondary fx-shimmer-sweep fx-arrow-slide sm:w-auto min-h-[48px] px-4 border border-[#E6E3DA] hover:border-[#064E3B] text-[#0B0B0B] text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="fx-arrow-left w-4 h-4" />
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={handleDownloadPdf}
                     disabled={pdfBusy}
-                    className="sm:w-auto min-h-[48px] px-5 bg-[#022C22] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    className="fx-btn-primary fx-shimmer-sweep sm:w-auto min-h-[48px] px-5 bg-[#022C22] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <FileDown className="w-4 h-4 text-[#D4AF37]" />
                     <span>{pdfBusy ? 'Generating PDF...' : 'Download PDF Invoice'}</span>
@@ -933,7 +933,7 @@ export const CartPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleLaunchWhatsApp}
-                    className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    className="fx-btn-primary fx-shimmer-sweep flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
                     <span>Confirm Order on WhatsApp</span>
@@ -965,7 +965,7 @@ export const CartPage: React.FC = () => {
                     type="button"
                     onClick={handleDownloadPdf}
                     disabled={pdfBusy}
-                    className="w-full sm:w-auto min-h-[48px] px-6 bg-[#022C22] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                    className="fx-btn-primary fx-shimmer-sweep w-full sm:w-auto min-h-[48px] px-6 bg-[#022C22] hover:bg-[#064E3B] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <FileDown className="w-4 h-4 text-[#D4AF37]" />
                     <span>{pdfBusy ? 'Generating...' : 'Download PDF Invoice'}</span>
@@ -980,9 +980,9 @@ export const CartPage: React.FC = () => {
                         setSavedOrder({ ...savedOrder, orderStatus: 'whatsapp_opened' });
                       }
                     }}
-                    className="w-full sm:w-auto min-h-[48px] px-6 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2"
+                    className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide w-full sm:w-auto min-h-[48px] px-6 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2"
                   >
-                    <ExternalLink className="w-4 h-4 text-[#D4AF37]" />
+                    <ExternalLink className="fx-arrow-diag w-4 h-4 text-[#D4AF37]" />
                     <span>Open WhatsApp</span>
                   </a>
                   <AnimatedButton
@@ -993,7 +993,7 @@ export const CartPage: React.FC = () => {
                     errorLabel="Copy Failed"
                     onClick={handleCopyMessage}
                     icon={<Copy className="w-4 h-4" />}
-                    className="w-full sm:w-auto min-h-[48px] px-6 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase"
+                    className="fx-btn-secondary fx-shimmer-sweep w-full sm:w-auto min-h-[48px] px-6 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase"
                   >
                     Copy Message
                   </AnimatedButton>
@@ -1012,7 +1012,7 @@ export const CartPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopyOrderId}
-                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
+                      className="fx-btn-tactile shrink-0 inline-flex items-center gap-1 px-2 py-1 border border-[#E6E3DA] bg-white hover:border-[#064E3B] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#064E3B] cursor-pointer"
                     >
                       {orderIdCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       <span>{orderIdCopied ? 'Copied' : 'Copy ID'}</span>
@@ -1066,13 +1066,24 @@ export const CartPage: React.FC = () => {
                 <span className="text-[#6B7280]">
                   Delivery charges will be confirmed on WhatsApp.
                 </span>
-              ) : freeShippingRemaining === 0 ? (
+              ) : config.freeDeliveryThreshold > 0 && liveDeliveryFee === 0 ? (
                 <span className="text-[#064E3B] font-medium">
                   Eligible for complimentary nationwide delivery.
                 </span>
+              ) : config.freeDeliveryThreshold > 0 ? (
+                <span className="text-[#6B7280]">
+                  Add{' '}
+                  <strong className="text-[#0B0B0B] tabular-nums">
+                    {formatPKR(Math.max(0, config.freeDeliveryThreshold - discountedSubtotal))}
+                  </strong>{' '}
+                  for Free Delivery
+                </span>
               ) : (
                 <span className="text-[#6B7280]">
-                  Add <strong className="text-[#0B0B0B] tabular-nums">{formatPKR(freeShippingRemaining)}</strong> for Free Delivery
+                  Standard nationwide delivery fee:{' '}
+                  <strong className="text-[#0B0B0B] tabular-nums">
+                    {formatPKR(liveDeliveryFee)}
+                  </strong>
                 </span>
               )}
             </div>
@@ -1104,7 +1115,7 @@ export const CartPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.cartItemId)}
-                          className="text-[#6B7280] hover:text-[#9B1C1C] p-1 cursor-pointer shrink-0"
+                          className="fx-btn-tactile text-[#6B7280] hover:text-[#9B1C1C] p-1 cursor-pointer shrink-0"
                           aria-label={`Remove ${item.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1136,7 +1147,7 @@ export const CartPage: React.FC = () => {
                             type="button"
                             disabled={item.quantity <= 1}
                             onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
-                            className="w-8 h-8 text-xs disabled:opacity-40 cursor-pointer"
+                            className="fx-btn-tactile w-8 h-8 text-xs disabled:opacity-40 cursor-pointer"
                             aria-label="Decrease quantity"
                           >
                             −
@@ -1148,7 +1159,7 @@ export const CartPage: React.FC = () => {
                             type="button"
                             disabled={typeof maxStock === 'number' && item.quantity >= maxStock}
                             onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                            className="w-8 h-8 text-xs disabled:opacity-40 cursor-pointer"
+                            className="fx-btn-tactile w-8 h-8 text-xs disabled:opacity-40 cursor-pointer"
                             aria-label="Increase quantity"
                           >
                             +
@@ -1180,7 +1191,7 @@ export const CartPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleApplyPromo}
-                  className="px-4 min-h-[40px] border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B] hover:text-white text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors cursor-pointer"
+                  className="fx-btn-secondary fx-shimmer-sweep px-4 min-h-[40px] border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-[11px] font-semibold tracking-[0.14em] uppercase cursor-pointer"
                 >
                   Apply
                 </button>
@@ -1228,7 +1239,7 @@ export const CartPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleProceedToReview}
-                  className="w-full min-h-[48px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="fx-btn-primary fx-shimmer-sweep w-full min-h-[48px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
                   <span>Order via WhatsApp</span>
@@ -1236,7 +1247,7 @@ export const CartPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSaveLocalReference}
-                  className="w-full min-h-[42px] px-4 bg-white hover:bg-[#064E3B]/5 text-[#064E3B] border border-[#064E3B] text-xs font-semibold tracking-[0.14em] uppercase transition-colors cursor-pointer"
+                  className="fx-btn-secondary fx-shimmer-sweep w-full min-h-[42px] px-4 bg-white hover:bg-[#064E3B]/5 text-[#064E3B] border border-[#064E3B] text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer"
                 >
                   Save Local Reference &amp; Invoice
                 </button>

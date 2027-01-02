@@ -24,7 +24,7 @@ const WishlistTiltCard: React.FC<{
     <div
       ref={ref}
       {...tiltHandlers}
-      className="group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
+      className="fx-card-bevel group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/45 transition-colors overflow-hidden will-change-transform"
     >
       <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
         <Link to={`/product/${product.id}`} className="block w-full h-full">
@@ -44,7 +44,7 @@ const WishlistTiltCard: React.FC<{
           type="button"
           onClick={() => onRemove(product.id)}
           aria-label={`Remove ${product.name} from wishlist`}
-          className="absolute top-3 right-3 p-2 bg-white/90 hover:bg-white text-[#9B1C1C] cursor-pointer"
+          className="fx-btn-tactile absolute top-3 right-3 p-2 bg-white/90 hover:bg-white text-[#9B1C1C] cursor-pointer"
         >
           <Trash2 className="w-4 h-4" />
         </button>
@@ -70,7 +70,7 @@ const WishlistTiltCard: React.FC<{
           <button
             type="button"
             onClick={() => onQuickView(product)}
-            className="px-3 py-1.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.12em] uppercase flex items-center gap-1.5 cursor-pointer"
+            className="fx-btn-primary fx-shimmer-sweep px-3 py-1.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-[10px] font-semibold tracking-[0.12em] uppercase flex items-center gap-1.5 cursor-pointer"
           >
             <ShoppingBag className="w-3 h-3" />
             <span>Select</span>
@@ -100,10 +100,10 @@ export const WishlistPage: React.FC = () => {
         </p>
         <Link
           to="/shop"
-          className="mt-6 inline-flex items-center gap-2 px-7 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase transition-colors"
+          className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide mt-6 inline-flex items-center gap-2 px-7 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase"
         >
           <span>Explore Collection</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
         </Link>
       </div>
     );

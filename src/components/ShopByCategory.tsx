@@ -47,7 +47,7 @@ const CategoryTiltCard: React.FC<{ item: (typeof EDITORIAL_CATEGORIES)[number] }
       ref={ref}
       {...tiltHandlers}
       to={item.href}
-      className="group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/50 transition-colors overflow-hidden will-change-transform"
+      className="fx-card-bevel group flex flex-col bg-white border border-[#E6E3DA] hover:border-[#064E3B]/50 transition-colors overflow-hidden will-change-transform"
     >
       <div className="relative aspect-3/4 w-full overflow-hidden bg-[#F8F7F2]">
         <ShimmerImage
@@ -66,7 +66,7 @@ const CategoryTiltCard: React.FC<{ item: (typeof EDITORIAL_CATEGORIES)[number] }
       </div>
       <div className="px-5 py-3.5 flex items-center justify-between text-[11px] font-semibold tracking-[0.16em] uppercase text-[#064E3B] group-hover:text-[#C5A45A] transition-colors">
         <span>Explore</span>
-        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+        <ArrowRight className="fx-arrow-icon fx-arrow-group-icon w-3.5 h-3.5" />
       </div>
     </Link>
   );
@@ -87,10 +87,10 @@ export const ShopByCategory: React.FC = () => {
           </div>
           <Link
             to="/shop"
-            className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase text-[#064E3B] hover:text-[#C5A45A] transition-colors shrink-0"
+            className="fx-arrow-slide inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase text-[#064E3B] hover:text-[#C5A45A] transition-colors shrink-0"
           >
             <span>View All</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
           </Link>
         </div>
 

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { ChevronDown, Search, HelpCircle, Ruler, Truck, RotateCcw, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
+import { formatPKR } from '../utils/currency';
 
 export interface FAQItem {
   id: string;
@@ -145,7 +146,25 @@ export const FAQSection: React.FC = () => {
   };
 
   const filteredFaqs = useMemo(() => {
-    return faqsData.filter((item) => {
+    const resolved = faqsData.map((item) => {
+      if (item.id === 'faq-delivery-charges') {
+        return {
+          ...item,
+          answer:
+            config.freeDeliveryThreshold > 0
+              ? `We offer a standard flat courier fee of ${formatPKR(config.estimatedDeliveryFee)} across all of Pakistan. Orders totaling ${formatPKR(config.freeDeliveryThreshold)} or above automatically qualify for FREE nationwide courier delivery!`
+              : `We offer a standard flat courier fee of ${formatPKR(config.estimatedDeliveryFee)} across all of Pakistan. Final city-specific charges, if any, are confirmed before dispatch.`,
+        };
+      }
+      if (item.id === 'faq-exchange-policy') {
+        return {
+          ...item,
+          answer: `We offer a hassle-free 7-Day Exchange Window starting from the day your parcel is delivered. If the outfit has a defect, an incorrect size was delivered, or you wish to exchange for another design, simply message us on WhatsApp (${config.allPhonesDisplay}) with a photo of the item. Items must be unwashed, unworn, and have original tags intact.`,
+        };
+      }
+      return item;
+    });
+    return resolved.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) {
         return false;
       }
@@ -158,7 +177,7 @@ export const FAQSection: React.FC = () => {
       }
       return true;
     });
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, searchQuery, config.estimatedDeliveryFee, config.freeDeliveryThreshold, config.allPhonesDisplay]);
 
   return (
     <section className="py-16 sm:py-20 bg-white">

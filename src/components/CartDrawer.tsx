@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Trash2, ShoppingBag, ArrowRight, MessageCircle, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useStore } from '../context/StoreContext';
 import { formatPKR } from '../utils/currency';
 import { getColorHex, isLightColor } from '../utils/colors';
 import { useReducedMotion } from '../hooks/useMotionPrefs';
@@ -24,8 +25,18 @@ export const CartDrawer: React.FC = () => {
     getMaxStockForItem,
   } = useCart();
 
+  const { config } = useStore();
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!isDrawerOpen || orderModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDrawer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDrawerOpen, orderModalOpen, closeDrawer]);
 
   return (
     <>
@@ -43,6 +54,9 @@ export const CartDrawer: React.FC = () => {
 
             <div className="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-10">
               <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Shopping bag"
                 initial={reducedMotion ? { opacity: 0 } : { x: '100%' }}
                 animate={reducedMotion ? { opacity: 1 } : { x: 0 }}
                 exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
@@ -60,7 +74,7 @@ export const CartDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="p-2 text-[#6B7280] hover:text-[#0B0B0B] cursor-pointer"
+                className="fx-btn-tactile p-2 text-[#6B7280] hover:text-[#0B0B0B] cursor-pointer"
                 aria-label="Close bag"
               >
                 <X className="w-5 h-5" />
@@ -68,11 +82,11 @@ export const CartDrawer: React.FC = () => {
             </div>
 
             {/* Free Delivery Progress */}
-            {deliveryFee !== null && (
+            {deliveryFee !== null && config.freeDeliveryThreshold > 0 && (
               <div className="bg-[#F8F7F2] px-5 py-3 border-b border-[#E6E3DA]">
                 <div className="flex items-center gap-2 text-xs text-[#0B0B0B]">
                   <Truck className="w-4 h-4 text-[#C5A45A] shrink-0" />
-                  {freeShippingRemaining === 0 && subtotal > 0 ? (
+                  {deliveryFee === 0 && subtotal > 0 ? (
                     <span className="text-[#064E3B] font-medium">
                       You qualify for complimentary nationwide delivery.
                     </span>
@@ -108,10 +122,10 @@ export const CartDrawer: React.FC = () => {
                   <Link
                     to="/shop"
                     onClick={closeDrawer}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-medium tracking-[0.16em] uppercase transition-colors"
+                    className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide inline-flex items-center gap-2 px-6 py-3 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-medium tracking-[0.16em] uppercase"
                   >
                     <span>Continue Shopping</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
                   </Link>
                 </div>
               ) : (
@@ -147,7 +161,7 @@ export const CartDrawer: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => removeFromCart(item.cartItemId)}
-                              className="text-[#6B7280] hover:text-[#9B1C1C] p-1 cursor-pointer shrink-0"
+                              className="fx-btn-tactile text-[#6B7280] hover:text-[#9B1C1C] p-1 cursor-pointer shrink-0"
                               aria-label={`Remove ${item.name}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -181,7 +195,7 @@ export const CartDrawer: React.FC = () => {
                               type="button"
                               disabled={item.quantity <= 1}
                               onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
-                              className="w-8 h-8 text-xs text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                              className="fx-btn-tactile w-8 h-8 text-xs text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
                               aria-label="Decrease quantity"
                             >
                               −
@@ -193,7 +207,7 @@ export const CartDrawer: React.FC = () => {
                               type="button"
                               disabled={typeof maxStock === 'number' && item.quantity >= maxStock}
                               onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                              className="w-8 h-8 text-xs text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                              className="fx-btn-tactile w-8 h-8 text-xs text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
                               aria-label="Increase quantity"
                             >
                               +
@@ -243,7 +257,7 @@ export const CartDrawer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setOrderModalOpen(true)}
-                    className="w-full min-h-[46px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="fx-btn-primary fx-shimmer-sweep w-full min-h-[46px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
                     <span>Order via WhatsApp</span>
@@ -252,10 +266,10 @@ export const CartDrawer: React.FC = () => {
                   <Link
                     to="/cart"
                     onClick={closeDrawer}
-                    className="w-full min-h-[42px] px-4 bg-white hover:bg-[#064E3B]/5 text-[#064E3B] border border-[#064E3B] text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors"
+                    className="fx-btn-secondary fx-shimmer-sweep fx-arrow-slide w-full min-h-[42px] px-4 bg-white hover:bg-[#064E3B]/5 text-[#064E3B] border border-[#064E3B] text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2"
                   >
                     <span>View Bag &amp; Full Checkout</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
                   </Link>
                 </div>
 

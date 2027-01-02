@@ -64,13 +64,16 @@ export function buildOrdersCsv(orders: Order[]): string {
   const lines: string[] = [CSV_HEADERS.map(escapeCsvCell).join(',')];
 
   for (const order of orders) {
-    const orderDate = new Date(order.createdAt).toLocaleString('en-PK', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const parsedDate = new Date(order.createdAt);
+    const orderDate = Number.isNaN(parsedDate.getTime())
+      ? order.createdAt || '—'
+      : parsedDate.toLocaleString('en-PK', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
     const fullAddress = [
       order.customer.houseNo,
       order.customer.streetAddress,

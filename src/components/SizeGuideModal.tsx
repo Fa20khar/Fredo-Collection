@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Ruler, MessageSquare, Check, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { generateSupportWhatsAppUrl } from '../utils/whatsapp';
@@ -19,6 +19,25 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
     defaultGender === 'gents' ? 'gents' : 'ladies'
   );
   const [unit, setUnit] = useState<'in' | 'cm'>('in');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setActiveTab(defaultGender === 'gents' ? 'gents' : 'ladies');
+  }, [isOpen, defaultGender]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -47,7 +66,12 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-[#E6E3DA] overflow-hidden z-10 my-8 max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Clothing size and measurement guide"
+        className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-[#E6E3DA] overflow-hidden z-10 my-8 max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+      >
         {/* Header */}
         <div className="bg-[#022C22] text-white p-5 sm:p-6 flex items-center justify-between shrink-0 border-b border-[#D4AF37]/30">
           <div className="flex items-center gap-3">

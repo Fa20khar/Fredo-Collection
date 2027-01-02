@@ -67,6 +67,15 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
     }
   }, [activeImgSrc, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || isSizeGuideOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSizeGuideOpen, onClose]);
+
   const inWishlist = product ? isInWishlist(product.id) : false;
   const hasStockNumber = product && typeof product.stockQuantity === 'number';
   const stockCount = product
@@ -147,6 +156,9 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
         />
 
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Quick view: ${product.name}`}
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
           animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 6 }}
@@ -156,7 +168,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3.5 right-3.5 z-20 p-2 bg-white/95 hover:bg-[#F8F7F2] text-[#0B0B0B] cursor-pointer"
+          className="fx-btn-tactile absolute top-3.5 right-3.5 z-20 p-2 bg-white/95 hover:bg-[#F8F7F2] text-[#0B0B0B] cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -186,10 +198,14 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                 src={activeImgSrc}
                 onLoad={() => setImgLoaded(true)}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    product.gender === 'ladies'
-                      ? '/images/ladies_bin_saeed.jpg'
-                      : '/images/gents_wool_shadar.jpg';
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1';
+                    img.src =
+                      product.gender === 'ladies'
+                        ? '/images/ladies_bin_saeed.jpg'
+                        : '/images/gents_wool_shadar.jpg';
+                  }
                   setImgLoaded(true);
                 }}
                 alt={product.name}
@@ -288,7 +304,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                           type="button"
                           onClick={() => handleSelectColor(color)}
                           aria-pressed={active}
-                          className={`inline-flex items-center gap-2 px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
+                          className={`fx-btn-tactile inline-flex items-center gap-2 px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
                             active
                               ? 'border-[#064E3B] bg-[#F8F7F2] font-semibold text-[#064E3B]'
                               : 'border-[#E6E3DA] text-[#0B0B0B] hover:border-[#064E3B]/60'
@@ -336,7 +352,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                           setSelectedSize(size);
                           setValidationError('');
                         }}
-                        className={`min-h-[38px] px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
+                        className={`fx-btn-tactile min-h-[38px] px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
                           selectedSize === size
                             ? 'border-[#064E3B] bg-[#064E3B] text-white'
                             : 'border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B]'
@@ -357,7 +373,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                     type="button"
                     disabled={quantity <= 1 || isOutOfStock}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-9 h-9 text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                    className="fx-btn-tactile w-9 h-9 text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
                     aria-label="Decrease quantity"
                   >
                     −
@@ -369,7 +385,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                     onClick={() =>
                       setQuantity((q) => (typeof maxQty === 'number' ? Math.min(maxQty, q + 1) : q + 1))
                     }
-                    className="w-9 h-9 text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
+                    className="fx-btn-tactile w-9 h-9 text-[#0B0B0B] hover:bg-[#E6E3DA] disabled:opacity-40 cursor-pointer"
                     aria-label="Increase quantity"
                   >
                     +
@@ -387,7 +403,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                   onClick={handleAddToCart}
                   disabled={justAdded || isOutOfStock}
                   icon={<ShoppingBag className="w-4 h-4" />}
-                  className="flex-1 min-h-[44px] px-4 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase"
+                  className="fx-btn-primary fx-shimmer-sweep flex-1 min-h-[44px] px-4 bg-[#064E3B] hover:bg-[#022C22] disabled:bg-neutral-300 text-white text-xs font-semibold tracking-[0.16em] uppercase"
                 >
                   {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
                 </AnimatedButton>
@@ -406,7 +422,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
               <button
                 type="button"
                 onClick={handleWhatsAppInquiry}
-                className="w-full min-h-[42px] px-4 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="fx-btn-secondary fx-shimmer-sweep w-full min-h-[42px] px-4 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>WhatsApp Inquiry</span>
@@ -416,10 +432,10 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({ product, isOpen,
                 <Link
                   to={`/product/${product.id}`}
                   onClick={onClose}
-                  className="inline-flex items-center gap-1 text-xs text-[#064E3B] hover:text-[#C5A45A] font-medium"
+                  className="fx-arrow-slide inline-flex items-center gap-1 text-xs text-[#064E3B] hover:text-[#C5A45A] font-medium"
                 >
                   <span>View full details</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="fx-arrow-icon w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>

@@ -1,8 +1,29 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 
 export const NotFound: React.FC = () => {
+  const { config } = useStore();
+
+  useEffect(() => {
+    document.title = `Page Not Found | ${config.brandName}`;
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const created = !meta;
+    const prev = meta?.getAttribute('content') || '';
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      if (created) meta?.remove();
+      else if (prev) meta?.setAttribute('content', prev);
+      else meta?.remove();
+    };
+  }, [config.brandName]);
+
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-[#F8F7F2]">
       <div className="font-serif text-7xl sm:text-8xl font-normal text-[#064E3B]/20 tabular-nums">

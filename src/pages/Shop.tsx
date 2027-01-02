@@ -206,7 +206,7 @@ export const Shop: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-              className="lg:hidden px-3.5 py-2 border border-[#E6E3DA] text-xs font-semibold text-[#0B0B0B] flex items-center gap-2 cursor-pointer"
+              className="fx-btn-secondary fx-shimmer-sweep lg:hidden px-3.5 py-2 border border-[#E6E3DA] text-xs font-semibold text-[#0B0B0B] flex items-center gap-2 cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#064E3B]" />
               <span>Filters {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ''}</span>
@@ -287,7 +287,7 @@ export const Shop: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('all')}
-                  className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`fx-btn-tactile w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
                     selectedCategory === 'all'
                       ? 'bg-[#064E3B] text-white font-medium'
                       : 'text-[#0B0B0B] hover:bg-[#F8F7F2]'
@@ -303,7 +303,7 @@ export const Shop: React.FC = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                    className={`fx-btn-tactile w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
                       selectedCategory === cat.id
                         ? 'bg-[#064E3B] text-white font-medium'
                         : 'text-[#0B0B0B] hover:bg-[#F8F7F2]'
@@ -346,7 +346,7 @@ export const Shop: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedSize('all')}
-                  className={`px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
+                  className={`fx-btn-tactile px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
                     selectedSize === 'all'
                       ? 'border-[#064E3B] bg-[#064E3B] text-white'
                       : 'border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B]'
@@ -359,7 +359,7 @@ export const Shop: React.FC = () => {
                     key={sz}
                     type="button"
                     onClick={() => setSelectedSize(sz)}
-                    className={`px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
+                    className={`fx-btn-tactile px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
                       selectedSize === sz
                         ? 'border-[#064E3B] bg-[#064E3B] text-white'
                         : 'border-[#E6E3DA] bg-white text-[#0B0B0B] hover:border-[#064E3B]'
@@ -383,7 +383,7 @@ export const Shop: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="w-full py-2.5 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer"
+                className="fx-btn-primary fx-shimmer-sweep w-full py-2.5 bg-[#064E3B] text-white text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer"
               >
                 Show {filteredProducts.length} Items
               </button>
@@ -407,7 +407,7 @@ export const Shop: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="mt-5 px-6 py-2.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
+                  className="fx-btn-primary fx-shimmer-sweep mt-5 px-6 py-2.5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold uppercase tracking-[0.16em] cursor-pointer"
                 >
                   Clear All Filters
                 </button>

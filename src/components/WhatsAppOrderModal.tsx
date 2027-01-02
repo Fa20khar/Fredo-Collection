@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -15,9 +15,9 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { useStore } from '../context/StoreContext';
+import { useStore, Order } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
-import { formatPKR } from '../utils/currency';
+import { formatPKR, roundPKR } from '../utils/currency';
 import { getColorHex, isLightColor } from '../utils/colors';
 import { useReducedMotion } from '../hooks/useMotionPrefs';
 import { AnimatedButton, ButtonStatus } from './motion/MotionPrimitives';
@@ -40,12 +40,14 @@ interface WhatsAppOrderModalProps {
 
 type ModalStep = 'details' | 'review' | 'opened';
 
+const ACTIVE_ORDER_KEY = 'favrixa_active_prepared_order_v1';
+
 export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
   isOpen,
   onClose,
 }) => {
   const { cart, subtotal, clearCart, closeDrawer } = useCart();
-  const { config, getShippingFee } = useStore();
+  const { orders, config, createOrder, updateOrder, getShippingFee } = useStore();
   const { showToast } = useToast();
 
   const [step, setStep] = useState<ModalStep>('details');
@@ -58,27 +60,68 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [copyStatus, setCopyStatus] = useState<ButtonStatus>('idle');
+  const [savedOrder, setSavedOrder] = useState<Order | null>(null);
+  const savingRef = useRef(false);
   const reducedMotion = useReducedMotion();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      const activeId = localStorage.getItem(ACTIVE_ORDER_KEY);
+      if (activeId) {
+        const found = orders.find((o) => o.orderNumber === activeId);
+        if (found) {
+          setSavedOrder(found);
+          setCustomerName((prev) => prev || found.customer.fullName || '');
+          setCustomerPhone((prev) => prev || found.customer.phone || '');
+          if (found.customer.province) setProvince(found.customer.province);
+          setCity((prev) => prev || found.customer.city || '');
+          setAddress((prev) => prev || found.customer.streetAddress || '');
+          setNotes((prev) => prev || found.customer.deliveryInstructions || found.notes || '');
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isOpen, orders]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setStep('details');
+        setPopupBlocked(false);
+        setCopyStatus('idle');
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const roundedSubtotal = roundPKR(subtotal);
   const feeConfigured =
     typeof config.estimatedDeliveryFee === 'number' &&
     Number.isFinite(config.estimatedDeliveryFee) &&
     config.estimatedDeliveryFee >= 0;
 
   const liveDeliveryFee: number | null =
-    subtotal <= 0
+    roundedSubtotal <= 0
       ? 0
-      : config.freeDeliveryThreshold > 0 && subtotal >= config.freeDeliveryThreshold
+      : config.freeDeliveryThreshold > 0 && roundedSubtotal >= config.freeDeliveryThreshold
         ? 0
         : feeConfigured
-          ? getShippingFee(subtotal, city)
+          ? roundPKR(getShippingFee(roundedSubtotal, city))
           : null;
 
-  const liveTotal: number | null = liveDeliveryFee === null ? null : subtotal + liveDeliveryFee;
+  const liveTotal: number | null = liveDeliveryFee === null ? null : roundPKR(roundedSubtotal + liveDeliveryFee);
 
   const orderDetails = useMemo(
     () => ({
       brandName: config.brandName,
+      orderNumber: savedOrder?.orderNumber,
+      orderDate: savedOrder?.createdAt,
+      orderStatus: savedOrder?.orderStatus || 'prepared',
       customerName: customerName.trim(),
       customerPhone: normalizePakistanPhone(customerPhone),
       province,
@@ -86,6 +129,7 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
       address: address.trim(),
       paymentMethodLabel: 'Cash on Delivery (COD)',
       notes: notes.trim(),
+      includePdfReminder: Boolean(savedOrder),
       items: cart.map((i) => ({
         productId: i.sku || i.productId,
         name: i.name,
@@ -94,11 +138,11 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
         quantity: i.quantity,
         unitPrice: i.price,
       })),
-      subtotal,
+      subtotal: roundedSubtotal,
       deliveryFee: liveDeliveryFee,
       total: liveTotal,
     }),
-    [config.brandName, customerName, customerPhone, province, city, address, notes, cart, subtotal, liveDeliveryFee, liveTotal]
+    [config.brandName, savedOrder, customerName, customerPhone, province, city, address, notes, cart, roundedSubtotal, liveDeliveryFee, liveTotal]
   );
 
   const messagePreview = useMemo(() => buildWhatsAppOrderMessage(orderDetails), [orderDetails]);
@@ -106,6 +150,65 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
     () => generateWhatsAppOrderUrl(orderDetails, config.whatsappNumber),
     [orderDetails, config.whatsappNumber]
   );
+
+  const ensureOrderSaved = (): Order | null => {
+    const payload = {
+      customer: {
+        fullName: customerName.trim(),
+        phone: normalizePakistanPhone(customerPhone),
+        email: savedOrder?.customer.email || '',
+        province,
+        city: city.trim(),
+        area: savedOrder?.customer.area || '',
+        streetAddress: address.trim(),
+        houseNo: savedOrder?.customer.houseNo || '',
+        postalCode: savedOrder?.customer.postalCode,
+        deliveryInstructions: notes.trim() || undefined,
+      },
+      items: cart.map((i) => ({
+        productId: i.productId,
+        sku: i.sku,
+        name: i.name,
+        size: i.size,
+        color: i.color,
+        quantity: i.quantity,
+        unitPrice: i.price,
+        image: i.image,
+      })),
+      subtotal: roundedSubtotal,
+      discount: 0,
+      deliveryFee: liveDeliveryFee ?? 0,
+      total: liveTotal ?? roundedSubtotal,
+      paymentMethod: 'cod' as const,
+      notes: notes.trim() || undefined,
+    };
+
+    if (savedOrder) {
+      updateOrder(savedOrder.id, payload);
+      const updated: Order = { ...savedOrder, ...payload };
+      setSavedOrder(updated);
+      try {
+        localStorage.setItem(ACTIVE_ORDER_KEY, updated.orderNumber);
+      } catch {
+        // ignore
+      }
+      return updated;
+    }
+    if (savingRef.current || cart.length === 0) return null;
+    savingRef.current = true;
+    try {
+      const created = createOrder(payload);
+      setSavedOrder(created);
+      try {
+        localStorage.setItem(ACTIVE_ORDER_KEY, created.orderNumber);
+      } catch {
+        // ignore
+      }
+      return created;
+    } finally {
+      savingRef.current = false;
+    }
+  };
 
   const validate = () => {
     const errs: Record<string, string> = {};
@@ -131,15 +234,40 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
       showToast('Please fix the highlighted delivery details.', 'error');
       return;
     }
+    const order = ensureOrderSaved();
     setPopupBlocked(false);
     setStep('review');
-    showToast('Your WhatsApp order message is ready to review.', 'info');
+    showToast(
+      order
+        ? `Order ${order.orderNumber} ready to review.`
+        : 'Your WhatsApp order message is ready to review.',
+      'info'
+    );
   };
 
   const handleOpenWhatsApp = () => {
-    const { opened } = openWhatsAppSafely(waUrl);
+    const order = ensureOrderSaved();
+    const nextStatus =
+      order && order.orderStatus === 'prepared' ? 'whatsapp_opened' : order?.orderStatus || 'whatsapp_opened';
+    const freshUrl = order
+      ? generateWhatsAppOrderUrl(
+          {
+            ...orderDetails,
+            orderNumber: order.orderNumber,
+            orderDate: order.createdAt,
+            orderStatus: nextStatus,
+            includePdfReminder: true,
+          },
+          config.whatsappNumber
+        )
+      : waUrl;
+    const { opened } = openWhatsAppSafely(freshUrl);
     setPopupBlocked(!opened);
     setStep('opened');
+    if (opened && order && order.orderStatus === 'prepared') {
+      updateOrder(order.id, { orderStatus: 'whatsapp_opened' });
+      setSavedOrder({ ...order, orderStatus: 'whatsapp_opened' });
+    }
     if (opened) {
       showToast('WhatsApp opened. Please press SEND in WhatsApp to submit your order.', 'info');
     } else {
@@ -169,6 +297,12 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
   };
 
   const handleClearBagAndDone = () => {
+    try {
+      localStorage.removeItem(ACTIVE_ORDER_KEY);
+    } catch {
+      // ignore
+    }
+    setSavedOrder(null);
     clearCart();
     setStep('details');
     setPopupBlocked(false);
@@ -216,7 +350,10 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                 src="/assets/aistudio/FAVRIXA_Gold_Hanger_Emblem_22062e0b.png"
                 alt={config.brandName}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = '1';
+                  img.src = '/assets/aistudio/Velmora_Emerald_Gold_Emblem_decec63c.png';
                 }}
                 className="h-8 w-auto object-contain"
               />
@@ -233,7 +370,7 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
           <button
             type="button"
             onClick={handleResetAndClose}
-            className="p-2 text-white/80 hover:text-white cursor-pointer shrink-0"
+            className="fx-btn-tactile p-2 text-white/80 hover:text-white cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -428,10 +565,10 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
               <div className="pt-2 border-t border-[#E6E3DA]">
                 <button
                   type="submit"
-                  className="w-full min-h-[48px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide w-full min-h-[48px] px-4 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Review Order &amp; Message</span>
-                  <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
+                  <ArrowRight className="fx-arrow-icon w-4 h-4 text-[#D4AF37]" />
                 </button>
                 <div className="flex items-center justify-center gap-2 text-[11px] text-[#6B7280] mt-2.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#064E3B]" />
@@ -579,15 +716,15 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep('details')}
-                  className="sm:w-auto min-h-[46px] px-5 border border-[#E6E3DA] hover:border-[#064E3B] text-[#0B0B0B] text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
+                  className="fx-btn-secondary fx-shimmer-sweep fx-arrow-slide sm:w-auto min-h-[46px] px-5 border border-[#E6E3DA] hover:border-[#064E3B] text-[#0B0B0B] text-xs font-semibold tracking-[0.12em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="fx-arrow-left w-3.5 h-3.5" />
                   Edit Details
                 </button>
                 <button
                   type="button"
                   onClick={handleOpenWhatsApp}
-                  className="flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="fx-btn-primary fx-shimmer-sweep flex-1 min-h-[48px] px-5 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
                   <span>Open WhatsApp &amp; Send</span>
@@ -619,9 +756,9 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto min-h-[46px] px-6 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 transition-colors"
+                  className="fx-btn-primary fx-shimmer-sweep fx-arrow-slide w-full sm:w-auto min-h-[46px] px-6 bg-[#064E3B] hover:bg-[#022C22] text-white text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2"
                 >
-                  <ExternalLink className="w-4 h-4 text-[#D4AF37]" />
+                  <ExternalLink className="fx-arrow-diag w-4 h-4 text-[#D4AF37]" />
                   <span>Open WhatsApp</span>
                 </a>
                 <AnimatedButton
@@ -632,7 +769,7 @@ export const WhatsAppOrderModal: React.FC<WhatsAppOrderModalProps> = ({
                   errorLabel="Copy Failed"
                   onClick={handleCopyMessage}
                   icon={<Copy className="w-4 h-4" />}
-                  className="w-full sm:w-auto min-h-[46px] px-5 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase"
+                  className="fx-btn-secondary fx-shimmer-sweep w-full sm:w-auto min-h-[46px] px-5 border border-[#064E3B] text-[#064E3B] hover:bg-[#064E3B]/5 text-xs font-semibold tracking-[0.14em] uppercase"
                 >
                   Copy Message
                 </AnimatedButton>
